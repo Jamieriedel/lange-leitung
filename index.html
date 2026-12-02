@@ -30,6 +30,10 @@
     --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   }
   *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  input[type=checkbox],input[type=radio]{width:18px!important;height:18px;flex:none;margin:0}
+  img,svg,video{max-width:100%}
+  .mtab .mi{margin-right:4px}
   html{scroll-behavior:smooth}
   body{margin:0;font-family:var(--sans);background:
       radial-gradient(1200px 500px at 50% -150px, #fbf8f0 0%, var(--bg) 60%);
@@ -266,6 +270,8 @@
   .ev .t{font-family:var(--serif);font-size:17px;font-weight:500}
   .ev .grow{flex:1;min-width:0}
   .ev .cal{border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .mycals{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:14px;padding:14px;margin-bottom:16px;font-size:14px;color:var(--accent-ink)}
+  .mycals .btn{margin-top:10px;width:100%}
   .poll{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;background:#fff}
   .poll h4{margin:0 0 4px;font-size:16px;font-family:var(--serif);font-weight:500}
   .poll-opt{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line-soft)}
@@ -296,7 +302,11 @@
     /* Alle Feldzeilen untereinander – nichts überlappt */
     .card .row{flex-direction:column;gap:10px}
     .card .row>div{flex:1 1 100% !important;width:100%}
-    .card input{width:100%}
+    .card input:not([type=checkbox]):not([type=radio]){width:100%}
+    .maintabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;overflow:visible}
+    .mtab{padding:8px 2px;font-size:11.5px;white-space:normal;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:3px}
+    .mtab .mi{font-size:18px}
+    .mtab span:last-child{hyphens:none;-webkit-hyphens:none;word-break:keep-all;font-size:11px}
     .wrap{padding:22px 14px 64px}
     .topbar{flex-wrap:wrap;gap:10px;margin-bottom:24px}
     .hero{margin-bottom:32px}
@@ -417,10 +427,10 @@
 
   <!-- ===== Tab-Navigation ===== -->
   <div class="maintabs" id="mainTabs">
-    <button class="mtab active" data-tab="plan" onclick="switchMain('plan')">📅 Termin finden</button>
-    <button class="mtab" data-tab="wanna" onclick="switchMain('wanna')">💡 Wanna-dos</button>
-    <button class="mtab" data-tab="poll" onclick="switchMain('poll')">🗳️ Umfragen</button>
-    <button class="mtab" data-tab="cost" onclick="switchMain('cost')">💶 Kosten</button>
+    <button class="mtab active" data-tab="plan" onclick="switchMain('plan')"><span class="mi">📅</span><span>Termine</span></button>
+    <button class="mtab" data-tab="wanna" onclick="switchMain('wanna')"><span class="mi">💡</span><span>Wanna-dos</span></button>
+    <button class="mtab" data-tab="poll" onclick="switchMain('poll')"><span class="mi">🗳️</span><span>Umfragen</span></button>
+    <button class="mtab" data-tab="cost" onclick="switchMain('cost')"><span class="mi">💶</span><span>Kosten</span></button>
   </div>
 
   <!-- ===== TAB: Termin finden ===== -->
@@ -434,6 +444,7 @@
   <!-- 1 · Kalender hinzufügen -->
   <div class="card" id="cardAdd">
     <div class="step"><span class="no">1</span><h2>Kalender dazulegen</h2></div>
+    <div class="mycals" id="myCalsBox" style="display:none"></div>
     <div class="addrow">
       <div class="grow">
         <label>Name</label>
@@ -637,7 +648,9 @@ WD.forEach(([lbl,val])=>{
   $('weekdays').appendChild(l);
 });
 
-loadLocal(); applySettings(); initGroup();
+loadLocal(); applySettings();
+// Start erst, wenn das ganze Skript geladen ist (sonst fehlen später definierte Teile)
+setTimeout(initGroup,0);
 
 function loadLocal(){
   try{
@@ -715,6 +728,7 @@ async function enterGroup(id,presetName,code,isNew,viaJoin){
   const res=await loadGroup();
   if(res==='locked'){ askCode(id); return; }
   if(res==='ok'||res==='empty') await reconcile(cached);
+  syncMyCalUrls().then(()=>refreshCals());
   // Beitritt zu einer Gruppe, die es nicht gibt
   if(viaJoin && res==='empty' && !hadCache){
     groupId=null; showGate();
@@ -749,6 +763,7 @@ async function tryCode(id){
   if($('gateTabs'))$('gateTabs').style.display='flex';
   $('groupGate').style.display='none'; $('appWrap').style.display='';
   rememberGroup(id,groupName,groupCode); renderAll(); startSync(); maybeStartTour();
+  syncMyCalUrls().then(()=>refreshCals());
 }
 function switchGroup(){ stopSync(); groupId=null; members=[];wannados=[];polls=[];expenses=[];events=[];groupCode='';groupName='';
   document.querySelector('#groupGate h3').textContent='Willkommen'; showGate(); }
@@ -814,7 +829,8 @@ function startSync(){ stopSync(); syncTimer=setInterval(async()=>{ if(saving)ret
   try{ const res=await fetch(API+'/group/'+groupId,{headers:codeHeaders()}); if(!res.ok)return; const d=await res.json();
     if(d && (d._updated||0)>lastUpdated){ applyData(d); persistLocal(); renderAll(); }
   }catch(e){}
-},5000); }
+},5000);
+  clearInterval(window._refT); window._refT=setInterval(()=>refreshCals(),10*60000); }
 function stopSync(){ if(syncTimer){clearInterval(syncTimer);syncTimer=null;} }
 function applySettings(){
   let s={}; try{s=JSON.parse(localStorage.getItem('fs2.settings')||'{}');}catch(e){}
@@ -834,7 +850,7 @@ function allMembers(){
     .map(m=>({...m,mine:true,local:false}));
 }
 function renderAll(){
-  renderEvents(); renderPush();
+  renderEvents(); renderPush(); renderMyCals();
   const ms=allMembers();
   // avatars
   $('avatars').innerHTML=ms.map(m=>`<span class="av" style="background:${m.color}" title="${esc(m.name)}">${esc((m.name||'?')[0].toUpperCase())}</span>`).join('');
@@ -854,7 +870,7 @@ function renderAll(){
       <span class="av" style="background:${m.color};width:38px;height:38px;font-size:15px">${esc((m.name||'?')[0].toUpperCase())}</span>
       <div class="m-meta">
         <div class="m-name">${esc(m.name)}${m.demo?'<span class="badge local">Demo</span>':''}</div>
-        <div class="m-sub">${cals.length} Kalender · ${evts} Belegt-Blöcke · ${relTime(m.updatedAt)}</div>
+        <div class="m-sub">${cals.length} Kalender${cals.some(c=>c.src==='link'&&c.id)?' · 🔄 aktualisiert sich selbst':''} · ${relTime(m.updatedAt)}</div>
       </div>
       <div class="m-actions">${delBtn}</div>
     </li>`;}).join('');
@@ -895,11 +911,13 @@ async function handleFiles(){
   for(const f of files){
     try{
       const text=await f.text();
-      cals.push({label:f.name.replace(/\.ics$/i,''),incAllDay:incAD,busy:parseICS(text)});
+      const busy=parseICS(text), label=f.name.replace(/\.ics$/i,'');
+      cals.push({id:uuid(),key:'f'+fnv(label+busy.length),src:'file',label,incAllDay:incAD,busy,fetchedAt:Date.now()});
     }catch(e){ toast('„'+f.name+'“ konnte nicht gelesen werden'); }
   }
   if(!cals.length)return;
   await addEntry(name,cals);
+  rememberMyCals(cals.map(c=>({key:c.key,label:c.label,incAllDay:c.incAllDay,busy:c.busy,src:'file'})));
 }
 // Dein eigener Cloudflare-Worker-Proxy. Nach dem Deploy hier eintragen,
 // z. B. 'https://lange-leitung-proxy.DEINNAME.workers.dev'. Leer = nur öffentliche Proxys.
@@ -936,8 +954,11 @@ async function handleUrl(){
   if(!text){ toast('Link ließ sich nicht laden – bitte .ics-Datei hochladen'); return; }
   let label='Link'; try{label=new URL(url).hostname.replace(/^www\./,'');}catch(e){}
   try{
-    await addEntry(name,[{label,incAllDay:$('incAllDay').checked,busy:parseICS(text)}]);
+    const cal={id:uuid(),key:'l'+fnv(url),src:'link',label,incAllDay:$('incAllDay').checked,busy:parseICS(text),fetchedAt:Date.now()};
+    await addEntry(name,[cal]);
     $('urlInput').value='';
+    rememberMyCals([{key:cal.key,label,incAllDay:cal.incAllDay,url,src:'link'}]);
+    registerCalUrl(cal.id,url);
   }catch(e){ toast('Kalender konnte nicht gelesen werden'); }
 }
 async function addEntry(name,cals){
@@ -945,7 +966,13 @@ async function addEntry(name,cals){
   await loadGroup();
   const existing=members.find(m=>m.name.toLowerCase()===name.toLowerCase()&&!m.demo);
   if(existing){
-    existing.calendars=[...(existing.calendars||[]),...cals];
+    let list=existing.calendars||[];
+    for(const c of cals){
+      // gleicher Kalender nochmal? -> ersetzen statt doppeln (auch alte Einträge ohne Kennung mit gleichem Namen)
+      list=list.filter(o=>!(o.key&&o.key===c.key) && !(!o.key&&o.label===c.label));
+      list.push(c);
+    }
+    existing.calendars=list;
     existing.updatedAt=Date.now();
   } else {
     members.push({id:uuid(),name,color:colorFor(name),calendars:cals,updatedAt:Date.now()});
@@ -954,6 +981,83 @@ async function addEntry(name,cals){
   renderAll();
   const ok=await saveMembers();
   toast(cals.length+' Kalender für '+name+' hinzugefügt ✓'+(ok?'':' (offline – wird synchronisiert)'));
+}
+
+/* ================= Meine Kalender (geräteübergreifend in allen Gruppen) + Auto-Update ================= */
+function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193); } return (h>>>0).toString(36); }
+function myCals(){ try{return JSON.parse(localStorage.getItem('fs2.mycals')||'[]');}catch(e){return [];} }
+function rememberMyCals(list){
+  let all=myCals();
+  for(const c of list){ all=all.filter(o=>o.key!==c.key); all.push(c); }
+  try{ localStorage.setItem('fs2.mycals',JSON.stringify(all)); }
+  catch(e){ try{ localStorage.setItem('fs2.mycals',JSON.stringify(all.map(c=>c.src==='file'?{...c,busy:[]}:c))); }catch(_){} }
+  renderMyCals();
+}
+function forgetMyCals(){ try{localStorage.removeItem('fs2.mycals');}catch(e){} renderMyCals(); toast('Gespeicherte Kalender auf diesem Gerät gelöscht'); }
+// Der Link bleibt privat auf dem Server (nur busy-Zeiten gehen an die Gruppe)
+async function registerCalUrl(calId,url){
+  if(!groupId||!calId||!url)return;
+  try{ await fetch(API+'/group/'+groupId+'/calurl',{method:'PUT',headers:codeHeaders({'Content-Type':'application/json'}),body:JSON.stringify({cal:calId,url})}); }catch(e){}
+}
+function myMember(){ const n=myName().toLowerCase(); return n?members.find(m=>(m.name||'').toLowerCase()===n&&!m.demo):null; }
+function missingMyCals(){
+  const mine=myCals().filter(c=>c.src==='link'||(c.busy&&c.busy.length));
+  const m=myMember(); const have=new Set(((m&&m.calendars)||[]).map(c=>c.key));
+  return mine.filter(c=>!have.has(c.key));
+}
+function renderMyCals(){
+  const box=$('myCalsBox'); if(!box)return;
+  const miss=groupId?missingMyCals():[];
+  if(!miss.length||!myName()){ box.style.display='none'; return; }
+  box.style.display='';
+  box.innerHTML=`<b>Deine Kalender auch hier nutzen?</b><br>${miss.length===1?'1 gespeicherter Kalender':miss.length+' gespeicherte Kalender'} von ${esc(myName())} (${miss.map(c=>esc(c.label)).join(', ')})
+    <button class="btn btn-primary" onclick="importMyCals()">Mit einem Tipp übernehmen</button>`;
+}
+async function importMyCals(){
+  const name=myName(); if(!name)return;
+  const miss=missingMyCals(); if(!miss.length)return;
+  toast('Kalender werden geladen…');
+  const cals=[], urls=[];
+  for(const c of miss){
+    try{
+      if(c.src==='link'){
+        const text=await fetchIcs(c.url); if(!text)continue;
+        const cal={id:uuid(),key:c.key,src:'link',label:c.label,incAllDay:c.incAllDay!==false,busy:parseICS(text),fetchedAt:Date.now()};
+        cals.push(cal); urls.push([cal.id,c.url]);
+      } else cals.push({id:uuid(),key:c.key,src:'file',label:c.label,incAllDay:c.incAllDay!==false,busy:c.busy||[],fetchedAt:Date.now()});
+    }catch(e){}
+  }
+  if(!cals.length){ toast('Kalender ließen sich gerade nicht laden'); return; }
+  await addEntry(name,cals);
+  for(const [id,u] of urls) await registerCalUrl(id,u);
+  renderMyCals();
+}
+// Eigene Links bei jedem Öffnen beim Server hinterlegen (auch für ältere Einträge)
+async function syncMyCalUrls(){
+  const m=myMember(); if(!m)return;
+  const byKey={}; myCals().forEach(c=>{ if(c.src==='link'&&c.url)byKey[c.key]=c.url; });
+  for(const c of (m.calendars||[])) if(c.id&&byKey[c.key]) await registerCalUrl(c.id,byKey[c.key]);
+}
+// Link-Kalender aller Mitglieder auffrischen, wenn älter als 30 Min.
+const STALE=30*60000; let refreshing=false;
+async function refreshCals(force){
+  if(refreshing||!groupId)return; refreshing=true;
+  try{
+    const todo=[];
+    for(const m of members) for(const c of (m.calendars||[]))
+      if(c.src==='link'&&c.id&&(force||Date.now()-(c.fetchedAt||0)>STALE)) todo.push([m.id,c.id]);
+    if(!todo.length)return;
+    const fresh={};
+    await Promise.all(todo.map(async([,cid])=>{
+      try{ const r=await fetch(API+'/group/'+groupId+'/cal/'+cid,{headers:codeHeaders()});
+        if(r.ok){ const t=await r.text(); if(t.indexOf('BEGIN:VCALENDAR')!==-1) fresh[cid]=parseICS(t); } }catch(e){}
+    }));
+    if(!Object.keys(fresh).length)return;
+    await loadGroup();
+    let changed=false;
+    for(const m of members) for(const c of (m.calendars||[])) if(fresh[c.id]){ c.busy=fresh[c.id]; c.fetchedAt=Date.now(); changed=true; }
+    if(changed){ renderAll(); await saveKey('members',members,true); }
+  } finally { refreshing=false; }
 }
 
 /* ================= ICS parsing (busy blocks only) ================= */

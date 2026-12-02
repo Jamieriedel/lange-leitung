@@ -121,6 +121,27 @@ function icsFile(u) {
     'SUMMARY:' + esc(t), 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 
+// ---------- Kalender holen (gemeinsam für Proxy + Auto-Update) ----------
+async function fetchCal(url) {
+  if (url.startsWith('webcal://')) url = 'https://' + url.slice(9);
+  const t = new URL(url);
+  if (t.protocol !== 'https:') throw new Error('only https');
+  const res = await fetch(t.toString(), {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+      'Accept': 'text/calendar, text/plain, */*', 'Accept-Language': 'de-DE,de;q=0.9',
+    },
+    redirect: 'follow',
+  });
+  return { status: res.status, contentType: res.headers.get('content-type'), body: (await res.text()).replace(/^﻿/, '') };
+}
+// Nur Zeiten behalten: Titel, Orte, Notizen, Teilnehmer usw. werden entfernt
+function busyOnly(ics) {
+  return ics.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
+    .filter(l => !/^(SUMMARY|DESCRIPTION|LOCATION|ATTENDEE|ORGANIZER|URL|ATTACH|CONTACT|COMMENT|CATEGORIES|GEO|RESOURCES|X-[A-Z0-9-]+)[;:]/i.test(l))
+    .join('\r\n');
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -195,6 +216,31 @@ export default {
       if (request.method === 'DELETE' && pm[2]) {
         delete subs[pm[2]]; await env.DATA.put('p:' + id, JSON.stringify(subs));
         return json({ ok: true });
+      }
+      return json({ error: 'method not allowed' }, 405);
+    }
+
+    // ---- Kalender-Links einer Gruppe (privat, nie an Clients zurückgegeben) ----
+    const cu = path.match(/^\/group\/([A-Za-z0-9_-]{1,64})\/(calurl|cal\/([A-Za-z0-9_-]{1,64}))$/);
+    if (cu) {
+      if (!env.DATA) return json({ error: 'KV not configured' }, 500);
+      const id = cu[1];
+      if (!codeOk(await groupData(env, id), request)) return json({ error: 'locked' }, 403);
+      const raw = await env.DATA.get('u:' + id); const urls = raw ? JSON.parse(raw) : {};
+      if (cu[2] === 'calurl' && request.method === 'PUT') {
+        let b; try { b = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+        if (!b || !b.cal || !/^(https|webcal):\/\//i.test(b.url || '')) return json({ error: 'bad' }, 400);
+        urls[String(b.cal).slice(0, 64)] = String(b.url).slice(0, 2000);
+        await env.DATA.put('u:' + id, JSON.stringify(urls));
+        return json({ ok: true });
+      }
+      if (cu[3] && request.method === 'GET') {
+        const url = urls[cu[3]]; if (!url) return json({ error: 'unknown' }, 404);
+        try {
+          const r = await fetchCal(url);
+          if (!/BEGIN:VCALENDAR/i.test(r.body.slice(0, 10000))) return json({ error: 'not a calendar', status: r.status }, 502);
+          return new Response(busyOnly(r.body), { headers: { ...CORS, 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });
+        } catch (e) { return json({ error: 'fetch failed' }, 502); }
       }
       return json({ error: 'method not allowed' }, 405);
     }
