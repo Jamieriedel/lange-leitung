@@ -1,3 +1,4 @@
+import { parseBusy } from './ics-busy.js';
 // Lange Leitung – Worker: iCal-Proxy + Gruppen-Speicher (Cloudflare KV)
 //
 // Zwei Aufgaben:
@@ -293,4 +294,93 @@ export default {
 
     return new Response('Not found', { status: 404, headers: CORS });
   },
+
+  // ---------- Zeitplan (alle 10 Min.): Kalender im Hintergrund auffrischen + Sonntags-Vorschau ----------
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runSchedule(env, event.scheduledTime || Date.now()));
+  },
 };
+
+const STALE_MS = 50 * 60000;     // Kalender höchstens ~stündlich neu holen
+const PER_RUN = 3;               // wenige Kalender pro Lauf (CPU-Limit im Free-Plan)
+async function runSchedule(env, now) {
+  if (!env.DATA) return;
+  const list = await env.DATA.list({ prefix: 'u:' });
+  const ids = list.keys.map(k => k.name.slice(2));
+  // 1) Kalender auffrischen – die ältesten zuerst
+  const todo = [];
+  const groups = {};
+  for (const id of ids) {
+    const [raw, urlsRaw] = await Promise.all([env.DATA.get('g:' + id), env.DATA.get('u:' + id)]);
+    if (!raw || !urlsRaw) continue;
+    const data = JSON.parse(raw), urls = JSON.parse(urlsRaw);
+    groups[id] = data;
+    for (const m of data.members || []) for (const c of m.calendars || [])
+      if (c.id && urls[c.id] && now - (c.fetchedAt || 0) > STALE_MS) todo.push({ id, cal: c, url: urls[c.id], age: c.fetchedAt || 0 });
+  }
+  todo.sort((a, b) => a.age - b.age);
+  const batch = todo.slice(0, PER_RUN);
+  const touched = new Set();
+  await Promise.all(batch.map(async t => {
+    try {
+      const r = await fetchCal(t.url);
+      if (!/BEGIN:VCALENDAR/i.test(r.body.slice(0, 10000))) return;
+      t.cal.busy = parseBusy(busyOnly(r.body));
+      t.cal.fetchedAt = now; touched.add(t.id);
+    } catch (e) {}
+  }));
+  for (const id of touched) { groups[id]._updated = now; await env.DATA.put('g:' + id, JSON.stringify(groups[id])); }
+
+  // 2) Sonntag 18:00 (Berlin): Wochen-Vorschau an alle mit Mitteilungen
+  const p = berlinParts(now);
+  if (p.weekday === 0 && p.hour === 18 && p.minute < 10) {
+    for (const id of ids) {
+      const data = groups[id] || JSON.parse((await env.DATA.get('g:' + id)) || '{}');
+      const body = weekPreview(data, now);
+      if (body) await notifyGroup(env, id, '', { title: ((data.meta && data.meta.name) || 'Friends-App') + ' · Deine Woche', body, tag: id + '-week', url: APP_URL + '#g=' + id });
+    }
+  }
+}
+
+const BERLIN = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Berlin', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function berlinParts(ms) {
+  const o = {}; for (const x of BERLIN.formatToParts(new Date(ms))) o[x.type] = x.value;
+  return { weekday: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday), y: +o.year, mo: +o.month - 1, d: +o.day, hour: +o.hour % 24, minute: +o.minute };
+}
+// Berlin-Wanduhrzeit -> UTC-ms (über den Offset zur Mittagszeit des Tages)
+function berlinMs(y, mo, d, h) {
+  const noon = Date.UTC(y, mo, d, 12);
+  const p = berlinParts(noon);
+  const off = (p.hour - 12) * 3600000;
+  return Date.UTC(y, mo, d, h) - off;
+}
+// Gemeinsame freie Abende/Wochenenden der nächsten 7 Tage
+function weekPreview(data, now) {
+  const people = (data.members || []).filter(m => !m.demo && (m.calendars || []).length);
+  if (people.length < 2) return null;
+  const busy = [];
+  for (const m of people) for (const c of m.calendars) for (const b of c.busy || []) if (!(b[2] && c.incAllDay === false)) busy.push(b);
+  busy.sort((a, b) => a[0] - b[0]);
+  const DAYN = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  const found = [];
+  const t = berlinParts(now);
+  for (let i = 1; i <= 7; i++) {
+    const base = new Date(Date.UTC(t.y, t.mo, t.d + i));
+    const y = base.getUTCFullYear(), mo = base.getUTCMonth(), d = base.getUTCDate(), wd = base.getUTCDay();
+    const ws = berlinMs(y, mo, d, wd === 0 || wd === 6 ? 10 : 17), we = berlinMs(y, mo, d, 23);
+    let cur = ws, best = null;
+    for (const b of busy) {
+      if (b[1] <= cur || b[0] >= we) continue;
+      if (b[0] > cur && b[0] - cur >= 2 * 3600000 && !best) best = [cur, Math.min(b[0], we)];
+      cur = Math.max(cur, b[1]);
+      if (cur >= we) break;
+    }
+    if (!best && we - cur >= 2 * 3600000) best = [cur, we];
+    if (best) found.push({ wd, s: best[0], e: best[1] });
+  }
+  if (!found.length) return 'Diese Woche gibt es keinen gemeinsamen freien Abend – schaut mal aufs Wochenende danach.';
+  const hhmm = ms => { const p = berlinParts(ms); return p.minute ? `${p.hour}:${String(p.minute).padStart(2, '0')}` : `${p.hour}`; };
+  const parts = found.slice(0, 3).map(f => `${DAYN[f.wd]} ${hhmm(f.s)}–${hhmm(f.e)}`);
+  return `Ihr habt alle Zeit: ${parts.join(' · ')} Uhr${found.length > 3 ? ` (+${found.length - 3} weitere)` : ''}. Jetzt Treffen festlegen?`;
+}
+
