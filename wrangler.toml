@@ -1,0 +1,12 @@
+# Cloudflare Worker der Friends-App – wird bei jedem Push automatisch deployed,
+# sobald das Repo in Cloudflare unter Worker → Settings → Build verbunden ist.
+name = "lange-leitung-proxy"
+main = "worker.js"
+compatibility_date = "2026-11-16"
+
+[[kv_namespaces]]
+binding = "DATA"
+id = "9ed8b09e04304c31ba15707d861f39e2"
+
+[observability]
+enabled = true

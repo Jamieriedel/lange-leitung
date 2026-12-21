@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#27493a">
@@ -305,9 +305,16 @@
     .card input:not([type=checkbox]):not([type=radio]){width:100%}
     .maintabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;overflow:visible}
     .mtab{padding:8px 2px;font-size:11.5px;white-space:normal;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:3px}
-    .mtab .mi{font-size:18px}
+    .mtab .mi{font-size:19px}
+    /* App-artige Tab-Leiste unten, immer mit dem Daumen erreichbar */
+    .maintabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:40;border-radius:18px 18px 0 0;border-bottom:none;
+      padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(253,251,246,.94);
+      -webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);box-shadow:0 -6px 24px rgba(30,40,30,.08)}
+    .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+    .tour{bottom:calc(84px + env(safe-area-inset-bottom))}
+    .sharebar.compact .sharebar-sub{display:none}
     .mtab span:last-child{hyphens:none;-webkit-hyphens:none;word-break:keep-all;font-size:11px}
-    .wrap{padding:22px 14px 64px}
+    .wrap{padding:22px 14px calc(96px + env(safe-area-inset-bottom))}
     .topbar{flex-wrap:wrap;gap:10px;margin-bottom:24px}
     .hero{margin-bottom:32px}
     .card{padding:18px 15px 16px;margin-top:16px;border-radius:16px}
@@ -851,6 +858,7 @@ function allMembers(){
 }
 function renderAll(){
   renderEvents(); renderPush(); renderMyCals();
+  { const sb=$('shareBar'); if(sb) sb.classList.toggle('compact', members.filter(m=>!m.demo).length>=2); }
   const ms=allMembers();
   // avatars
   $('avatars').innerHTML=ms.map(m=>`<span class="av" style="background:${m.color}" title="${esc(m.name)}">${esc((m.name||'?')[0].toUpperCase())}</span>`).join('');
@@ -1307,6 +1315,8 @@ function renderShareCodes(){
 function switchMain(tab){
   document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.tabpane').forEach(p=>p.style.display=(p.id==='pane-'+tab)?'':'none');
+  // auf dem Handy: neuen Bereich von oben zeigen
+  if(window.innerWidth<=600){ const pane=$('pane-'+tab); if(pane&&pane.getBoundingClientRect().top<0) pane.scrollIntoView({block:'start'}); }
 }
 
 /* ================= Wanna-dos ================= */
