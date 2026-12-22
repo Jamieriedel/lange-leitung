@@ -4,625 +4,574 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="theme-color" content="#f5f1e8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121512" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
+<link rel="icon" href="icon-192.png?v=3" type="image/png">
+<link rel="preload" href="gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#f4f1f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#160e1f" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Friends">
 <title>Friends-App – Gemeinsame freie Zeiten finden</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/ical.js/1.5.0/ical.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
 <style>
+  @font-face{font-family:"Gabarito";src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+  /* Gelb heißt: hier haben alle Zeit. Außerdem ist es die Farbe hinter Mo, Pi und Blu. */
   :root{
-    --bg:#f5f1e8; --card:#fffdf8; --ink:#1d1a14; --muted:#857c6b; --faint:#a89f8d;
-    --line:#e8e0cf; --line-soft:#efe9db;
-    --accent:#2e5742; --accent-ink:#22402f; --accent-soft:#e7eee6; --accent-line:#cfdccd;
-    --gold:#b08d3e;
-    --green-chip:#edf5ec; --green-chip-line:#cde0cb; --green-chip-ink:#2c5e3f;
-    --red:#a84632;
-    --radius:20px;
-    --shadow:0 1px 2px rgba(60,50,30,.05),0 10px 30px rgba(60,50,30,.07);
-    --shadow-lift:0 2px 4px rgba(60,50,30,.06),0 16px 40px rgba(60,50,30,.10);
-    --serif:"Fraunces",Georgia,"Times New Roman",serif;
-    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --input:#fff; --glow:#fbf8f0; --on-ink:#fdfbf5; --nav:rgba(253,251,246,.94);
+    --bg:#f4f1f8; --card:#fff; --ink:#24152f; --muted:#655a70; --faint:#776c83;
+    --line:#e2dbea; --soft:#ece6f2; --input:#fff;
+    --act:#432366; --on-act:#fff; --act-soft:#e9dff5; --act-ink:#432366;
+    --panel:#2b1840; --panel-ink:#fff; --panel-muted:#c9b9da; --panel-line:#4a3263;
+    --free:#ffcb2e; --free-ink:#2b1840; --free-soft:#fff0bd; --free-line:#f0cf62; --pi:#2b1840;
+    --red:#b8322a; --red-soft:#fbe4e1; --nav:rgba(255,255,255,.94);
+    --font:"Gabarito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
   }
-  /* ---------- Dunkelmodus (folgt dem Handy) ---------- */
-  @media (prefers-color-scheme:dark){
-    :root{
-      --bg:#111411; --card:#1a1e1a; --ink:#ece8de; --muted:#a39d8f; --faint:#7d786c;
-      --line:#2b312b; --line-soft:#232823;
-      --accent:#6fae86; --accent-ink:#a9d6b8; --accent-soft:#1f2d24; --accent-line:#2f4a38;
-      --gold:#d2b46a; --green-chip:#1d2b21; --green-chip-line:#2e4a37; --green-chip-ink:#b5dcc1; --red:#e08b76;
-      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
-      --shadow-lift:0 2px 4px rgba(0,0,0,.35),0 16px 40px rgba(0,0,0,.45);
-      --input:#141814; --glow:#172019; --on-ink:#111411; --nav:rgba(26,30,26,.92);
-    }
-    .btn-accent{color:#0d130f}
-    .top-pick{background:linear-gradient(135deg,#21402f,#152a1f)!important}
-    .sharebar{background:linear-gradient(135deg,#1f3a2b,#142619)!important}
-    .overlay{background:rgba(0,0,0,.6)!important}
-  }
+  @media (prefers-color-scheme:dark){:root{
+    --bg:#160e1f; --card:#22172d; --ink:#f4eef9; --muted:#b9adc6; --faint:#a093ae;
+    --line:#3a2c49; --soft:#30223e; --input:#1b1225;
+    --act:#e4d5f7; --on-act:#2b1840; --act-soft:#3d2a53; --act-ink:#e4d5f7;
+    --panel:#38224f; --panel-line:#58407233;
+    --free-soft:#46380f; --free-line:#7a6320; --pi:#a184e0;
+    --red:#ff9a8f; --red-soft:#4a2320; --nav:rgba(34,23,45,.94);
+  }}
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-  input[type=checkbox],input[type=radio]{width:18px!important;height:18px;flex:none;margin:0}
-  img,svg,video{max-width:100%}
-  .mtab .mi{margin-right:4px}
-  html{scroll-behavior:smooth}
-  body{margin:0;font-family:var(--sans);background:
-      radial-gradient(1200px 500px at 50% -150px, var(--glow) 0%, var(--bg) 60%);
-    color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:880px;margin:0 auto;padding:44px 22px 90px}
+  body{margin:0;font-family:var(--font);font-size:16px;line-height:1.45;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+  button,input,select{font-family:inherit;color:inherit}
+  button{-webkit-tap-highlight-color:transparent;cursor:pointer}
+  :focus-visible{outline:3px solid var(--act);outline-offset:2px}
+  .i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .wrap{max-width:680px;margin:0 auto;padding:28px 20px 80px}
+  p{margin:0}
 
-  /* ---------- header ---------- */
-  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}
-  .brand{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:600}
-  .mode{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted);
-    background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
-  .mode .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
-  .mode.live{color:var(--accent-ink);border-color:var(--accent-line);background:var(--accent-soft)}
-  .mode.live .dot{background:var(--accent);box-shadow:0 0 0 0 rgba(46,87,66,.4);animation:pulse 2.4s infinite}
-  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(46,87,66,.35)}70%{box-shadow:0 0 0 7px rgba(46,87,66,0)}100%{box-shadow:0 0 0 0 rgba(46,87,66,0)}}
+  /* Kopf */
+  .top{display:flex;align-items:flex-start;gap:12px}
+  .top>div{flex:1;min-width:0}
+  h1.group{font-weight:800;font-size:clamp(30px,8.4vw,44px);line-height:1.04;letter-spacing:-.02em;margin:0;overflow-wrap:break-word}
+  .name-input{font-weight:800;font-size:clamp(26px,7vw,40px);width:100%;border:0;border-bottom:3px solid var(--act);background:none;outline:none;padding:0}
+  .crew{display:flex;align-items:center;gap:10px;margin-top:14px;min-height:36px;color:var(--muted);font-size:15px}
+  .avatars{display:flex}
+  .avatars:empty{display:none}
+  #roundCount{white-space:nowrap}
+  .av{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;color:#24152f;font-weight:700;font-size:16px}
+  .avatars .av{border:3px solid var(--bg);margin-right:-9px;width:40px;height:40px}
+  .avatars .av:last-child{margin-right:0}
 
-  .hero{text-align:center;margin-bottom:46px;animation:rise .6s ease both}
-  .greet{font-size:14px;color:var(--gold);font-weight:600;letter-spacing:.04em;margin-bottom:10px}
-  h1.group{font-family:var(--serif);font-weight:500;font-size:clamp(34px,6vw,54px);line-height:1.08;
-    letter-spacing:-.015em;margin:0 0 14px;font-variation-settings:"opsz" 110}
-  .edit-name{border:none;background:none;cursor:pointer;color:var(--faint);font-size:16px;vertical-align:middle;
-    margin-left:6px;padding:4px;border-radius:8px}
-  .edit-name:hover{color:var(--ink);background:var(--line-soft)}
-  .name-input{font-family:var(--serif);font-size:clamp(30px,5vw,44px);text-align:center;border:none;
-    border-bottom:2px solid var(--accent);background:none;outline:none;color:var(--ink);max-width:90%;padding:2px 8px}
-  .hero p.sub{margin:0;color:var(--muted);font-size:16px}
-  .avatars{display:flex;justify-content:center;margin-top:22px}
-  .avatars .av{margin:0 -5px;transition:transform .2s}
-  .avatars .av:hover{transform:translateY(-4px)}
-  .av{width:42px;height:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-    color:#fff;font-weight:700;font-size:16px;border:2.5px solid var(--card);box-shadow:0 2px 6px rgba(60,50,30,.15);
-    font-family:var(--serif)}
+  /* Knöpfe */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;min-height:48px;padding:10px 20px;font-size:16px;font-weight:650;text-decoration:none;transition:transform .12s}
+  .btn:active,.slot:active,.opt:active,.like:active{transform:scale(.97)}
+  .btn:disabled{opacity:.5;cursor:default}
+  .btn-main{background:var(--act);color:var(--on-act)}
+  .btn-soft{background:var(--act-soft);color:var(--act-ink)}
+  .btn-text{background:none;color:var(--muted)}
+  .btn-sm{min-height:44px;padding:8px 14px;font-size:15px;border-radius:12px}
+  .btn-wide{width:100%}
+  .x{border:0;background:none;color:var(--faint);min-width:44px;min-height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;flex:none;margin-right:-10px}
+  .x .i{width:18px;height:18px}
+  .x.confirm{color:var(--red);background:var(--red-soft);font-size:14px;font-weight:650;padding:0 12px;margin-right:0}
 
-  /* ---------- cards ---------- */
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    padding:26px 26px 24px;margin-top:22px;box-shadow:var(--shadow);animation:rise .55s ease both}
-  .card:nth-of-type(2){animation-delay:.05s}.card:nth-of-type(3){animation-delay:.1s}
-  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-  .step{display:flex;align-items:baseline;gap:12px;margin-bottom:18px}
-  .step .no{font-family:var(--serif);font-size:22px;color:var(--gold);font-style:italic}
-  .step h2{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
-  .step .opt{font-size:12px;color:var(--faint);font-weight:500;margin-left:auto}
+  /* Tabs */
+  .maintabs{display:flex;gap:4px;margin:24px 0 0;border-bottom:1px solid var(--line)}
+  .mtab{border:0;background:none;color:var(--muted);font-weight:600;font-size:16px;padding:12px;display:flex;align-items:center;gap:7px;border-bottom:3px solid transparent;margin-bottom:-1px}
+  .mtab.active{color:var(--act-ink);border-bottom-color:var(--act)}
 
-  label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--muted);
-    text-transform:uppercase;letter-spacing:.06em}
-  input[type=text],input[type=url],input[type=date],input[type=time],input[type=number]{
-    width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:12px;font-size:15px;
-    font-family:var(--sans);color:var(--ink);background:var(--input);outline:none;transition:border .15s,box-shadow .15s}
-  input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(46,87,66,.12)}
-  .row{display:flex;gap:14px;flex-wrap:wrap}
-  .row>div{flex:1;min-width:130px}
+  /* Bereiche */
+  .sec{margin-top:36px}
+  .sec:first-child{margin-top:28px}
+  #eventsCard+#slotSec{margin-top:24px}
+  h2{font-size:22px;font-weight:750;letter-spacing:-.01em;line-height:1.2;margin:0 0 6px}
+  .lead{color:var(--muted);margin-bottom:16px}
+  .list{list-style:none;margin:0;padding:0}
+  .list>li{border-top:1px solid var(--line)}
+  .list>li:first-child{border-top:0}
+  .leer{color:var(--muted);padding:14px 0}
+  .box{background:var(--card);border-radius:20px;padding:18px}
+  .note{color:var(--muted);font-size:15px;margin-top:12px}
 
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:12px;
-    padding:12px 20px;font-size:14.5px;font-weight:600;font-family:var(--sans);cursor:pointer;
-    transition:transform .1s,filter .15s,box-shadow .15s}
-  .btn:active,.slot:active,.mtab:active,.cal:active{transform:scale(.97)}
-  .btn,.slot,.mtab{transition:transform .12s ease,filter .15s,background .15s,box-shadow .15s;-webkit-tap-highlight-color:transparent}
-  :focus-visible{outline:2.5px solid var(--accent);outline-offset:2px;border-radius:10px}
-  .tabpane{animation:paneIn .28s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes paneIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-  /* Kalender-Status pro Person */
-  .cal-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-  .calchip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;
-    background:var(--green-chip);color:var(--green-chip-ink);border:1px solid var(--green-chip-line);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .calchip.stale{background:rgba(176,141,62,.12);color:var(--gold);border-color:rgba(176,141,62,.35)}
-  /* Zeitleiste je Tag */
-  .tl{position:relative;height:8px;border-radius:99px;background:var(--line-soft);margin:0 18px 2px;overflow:hidden}
-  .tl i{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),#8cc4a0)}
-  .tl-scale{display:flex;justify-content:space-between;margin:2px 18px 0;font-size:10.5px;color:var(--faint)}
-  .btn-primary{background:var(--ink);color:var(--on-ink)}
-  .btn-primary:hover{filter:brightness(1.25)}
-  .btn-accent{background:var(--accent);color:#fff}
-  .btn-accent:hover{filter:brightness(1.1)}
-  .btn-ghost{background:var(--line-soft);color:var(--ink)}
-  .btn-ghost:hover{background:var(--line)}
-  .btn-sm{padding:8px 13px;font-size:13px;border-radius:10px}
-  .btn-xs{padding:5px 10px;font-size:12px;border-radius:8px}
-  .btn-cta{width:100%;padding:17px;font-size:16.5px;border-radius:14px;margin-top:26px;
-    box-shadow:var(--shadow);letter-spacing:.01em}
-  .btn-cta:hover{box-shadow:var(--shadow-lift)}
-  .btn:disabled{opacity:.45;cursor:not-allowed}
+  /* Formulare */
+  label{display:block;font-size:15px;font-weight:600;margin-bottom:6px}
+  input[type=text],input[type=url],input[type=date],input[type=time],input[type=number],select{width:100%;min-width:0;min-height:48px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;font-size:16px;background:var(--input);-webkit-appearance:none;appearance:none;text-align:left;display:block}
+  select{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(-45deg,transparent 50%,var(--muted) 50%);background-size:6px 6px;background-position:right 19px center,right 13px center;background-repeat:no-repeat;padding-right:32px}
+  input::-webkit-date-and-time-value{text-align:left}
+  input::placeholder{color:var(--faint);opacity:1}
+  input:focus,select:focus{outline:none;border-color:var(--act);box-shadow:0 0 0 1px var(--act)}
+  .f{margin-top:14px}
+  .f:first-child{margin-top:0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .inline{display:flex;gap:8px}
+  .inline>input{flex:1}
+  .chk{display:flex;align-items:center;gap:10px;font-weight:450;color:var(--muted);margin:14px 0 0;min-height:32px;cursor:pointer}
+  .chk input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--act)}
+  .pills{display:flex;gap:6px;flex-wrap:wrap}
+  .pills label{margin:0;position:relative;cursor:pointer;min-height:44px;min-width:42px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:15px}
+  .pills input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+  .pills label:has(input:checked){background:var(--act-soft);border-color:var(--act-soft);color:var(--act-ink)}
+  .pills label:has(input:focus-visible){outline:3px solid var(--act);outline-offset:2px}
+  #weekdays{display:grid;grid-template-columns:repeat(7,1fr)}
+  #weekdays label{min-width:0;padding:0}
 
-  .addrow{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
-  .addrow>div.grow{flex:1;min-width:170px}
-  .chk{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:500;color:var(--muted);
-    cursor:pointer;margin-top:12px}
-  .chk input{width:16px;height:16px;accent-color:var(--accent)}
-  details.alt{margin-top:14px;font-size:13.5px;color:var(--muted)}
-  details.alt summary{cursor:pointer;font-weight:600;color:var(--muted)}
-  details.alt summary:hover{color:var(--ink)}
-  .hint{background:var(--line-soft);border-radius:12px;padding:12px 15px;font-size:13px;color:var(--muted);margin-top:14px;line-height:1.6}
+  details>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:48px;font-weight:600}
+  details>summary::-webkit-details-marker{display:none}
+  details>summary::after{content:"";width:9px;height:9px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);margin-left:auto;margin-right:4px;flex:none;transition:transform .15s}
+  details[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+  .filter{margin-top:12px;background:var(--card);border-radius:16px;padding:4px 16px}
+  .filter>summary span{color:var(--muted);font-weight:450;min-width:0}
+  .filter .body{padding:8px 0 16px}
 
-  /* ---------- members ---------- */
-  .members{list-style:none;padding:0;margin:0}
-  .member{display:flex;align-items:center;gap:14px;padding:13px 4px;border-bottom:1px solid var(--line-soft)}
-  .member:last-child{border-bottom:none}
-  .m-meta{flex:1;min-width:0}
-  .m-name{font-weight:650;font-size:15px}
-  .m-sub{font-size:12.5px;color:var(--faint)}
-  .badge{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;
-    padding:3px 8px;vertical-align:1px;margin-left:7px}
-  .badge.me{background:var(--accent-soft);color:var(--accent-ink)}
-  .badge.local{background:#f3ead6;color:#8a6d2f}
-  .m-actions{display:flex;gap:6px;align-items:center}
-  .x{border:none;background:none;color:var(--faint);cursor:pointer;font-size:19px;line-height:1;padding:6px;border-radius:8px}
-  .x:hover{color:var(--red);background:#f8ece8}
-  .x.confirm{color:#fff;background:var(--red);font-size:12px;font-weight:700;padding:6px 10px}
-  .empty-members{color:var(--faint);font-size:14px;padding:16px 4px;font-style:italic}
+  /* Bester Termin */
+  .best{background:var(--panel);color:var(--panel-ink);border-radius:26px;padding:22px 22px 20px}
+  .best .why{color:var(--panel-muted)}
+  .best .day1{font-weight:800;font-size:clamp(30px,8.4vw,44px);line-height:1.04;letter-spacing:-.02em;margin-top:4px}
+  .best .time1{font-size:21px;font-weight:600;color:var(--free);margin-top:6px}
+  .best .btn{background:var(--free);color:var(--free-ink);width:100%;margin-top:20px}
+  .best :focus-visible{outline-color:#fff}
 
-  /* ---------- weekdays & required ---------- */
-  .pills{display:flex;gap:7px;flex-wrap:wrap}
-  .pills label{display:flex;align-items:center;gap:6px;font-weight:550;font-size:13.5px;margin:0;
-    padding:8px 13px;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--muted);
-    text-transform:none;letter-spacing:0;background:#fff;transition:all .15s}
-  .pills input{accent-color:var(--accent);width:14px;height:14px}
-  .pills label:has(input:checked){background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink)}
-  .sect{margin-top:18px}
+  .best .slots{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .best .slot{border:0;background:var(--panel-line);color:#fff;border-radius:12px;min-height:46px;padding:6px 14px;font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+  .best .slot.on{background:var(--free);color:var(--free-ink)}
+  .best .go{background:#fff;color:#2b1840;margin-top:16px}
+  .best .in{animation:rein .24s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rein{from{opacity:0;transform:translateX(var(--von,10px))}}
 
-  /* ---------- results ---------- */
-  .results{margin-top:8px}
-  .top-pick{background:linear-gradient(135deg,#27493a,#1d3a2c);color:#f2efe6;border-radius:var(--radius);
-    padding:28px;margin-top:26px;box-shadow:var(--shadow-lift);animation:rise .5s ease both}
-  .top-pick .tag{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#c9b97f;font-weight:700;margin-bottom:10px}
-  .top-pick .when{font-family:var(--serif);font-size:clamp(24px,4.5vw,34px);font-weight:500;line-height:1.2}
-  .top-pick .dur{color:#aec5b3;font-size:15px;margin-top:6px}
-  .top-pick .btn{background:rgba(255,255,255,.14);color:#fff;margin-top:16px;backdrop-filter:blur(4px)}
-  .top-pick .btn:hover{background:rgba(255,255,255,.22)}
-  .sumline{display:flex;align-items:baseline;gap:10px;margin:26px 2px 2px}
-  .sumline .big{font-family:var(--serif);font-size:30px;color:var(--accent-ink)}
-  .sumline span{color:var(--muted);font-size:14px}
-  .day{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden;
-    box-shadow:var(--shadow)}
-  .day-head{padding:12px 18px;font-weight:650;font-size:14.5px;display:flex;justify-content:space-between;
-    align-items:center;border-bottom:1px solid var(--line-soft)}
-  .day-head .cnt{font-size:12px;color:var(--faint);font-weight:500}
-  .slots{padding:14px 18px;display:flex;flex-wrap:wrap;gap:9px}
-  .slot{background:var(--green-chip);color:var(--green-chip-ink);border:1px solid var(--green-chip-line);
-    border-radius:999px;padding:8px 16px;font-size:13.5px;font-weight:650;white-space:nowrap;cursor:pointer;
-    transition:all .15s}
-  .slot:hover{background:#e0efdf;transform:translateY(-1px);box-shadow:0 3px 8px rgba(44,94,63,.15)}
-  .slot .dur{color:#7da389;font-weight:500;margin-left:5px}
-  .empty-res{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);text-align:center;
-    padding:38px 24px;color:var(--muted);font-size:14.5px;margin-top:26px;box-shadow:var(--shadow)}
-  .empty-res .big-emoji{font-size:30px;margin-bottom:8px}
+  /* Wochenblick: jede Säule ein Tag, oben früh, unten spät */
+  .wochen{display:flex;margin:22px -20px 0 0}
+  .uhr{position:relative;width:26px;flex:none;height:150px;margin-top:46px;font-size:13px;color:var(--faint);font-variant-numeric:tabular-nums}
+  .uhr span{position:absolute;left:0;transform:translateY(-50%);line-height:1}
+  .uhr span:first-child{transform:none}.uhr span:last-child{transform:translateY(-100%)}
+  .tage{display:flex;overflow-x:auto;scrollbar-width:none;flex:1;padding:0 20px 6px 0;overscroll-behavior-x:contain}
+  .tage::-webkit-scrollbar{display:none}
+  .tag{border:0;background:none;padding:0 3px;width:46px;flex:none;text-align:center;border-radius:14px;color:var(--muted)}
+  .tag .w{display:block;font-size:13px;line-height:18px}
+  .tag .d{display:flex;align-items:center;justify-content:center;height:28px;font-size:17px;font-weight:700;color:var(--ink);line-height:1;border-radius:10px}
+  .tag .s{position:relative;display:block;height:150px;border-radius:12px;background:var(--soft);overflow:hidden}
+  .tag .s i{position:absolute;left:0;right:0;background:var(--free);border-radius:10px;min-height:6px}
+  .tag .p{display:block;width:8px;height:8px;border-radius:50%;margin:7px auto 0}
+  .tag.fix .p{background:#ff7a59}
+  .tag.we .w{color:var(--ink);font-weight:650}
+  .tag.leer1 .d{color:var(--faint);font-weight:500}
+  .tag.leer1{cursor:default}
+  .tag.on .d{background:var(--act);color:var(--on-act)}
+  .tag.on .s{box-shadow:0 0 0 2.5px var(--act)}
+  .tag.on .s{overflow:hidden}
+  .tag:focus-visible{outline-offset:-3px}
+  .neu{border-left:2px solid var(--line);margin-left:7px;padding-left:9px;width:54px;border-radius:0}
+  @media (hover:hover) and (pointer:fine){.tage{scrollbar-width:thin;scrollbar-color:var(--line) transparent}.tage::-webkit-scrollbar{display:block;height:8px}}
+  .legende{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted);margin-top:2px}
+  .legende span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--free);margin-right:6px}
+  .legende span+span::before{background:#ff7a59;border-radius:50%}
+  .presets{display:flex;gap:6px;margin-top:22px}
+  .presets button{flex:1;border:1.5px solid var(--line);background:none;border-radius:12px;min-height:44px;padding:0 6px;font-size:15px;font-weight:600;color:var(--muted)}
+  .presets button.on{background:var(--act-soft);border-color:var(--act-soft);color:var(--act-ink)}
 
-  /* ---------- misc ---------- */
-  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);
-    color:#fdfbf5;padding:12px 22px;border-radius:999px;font-size:14px;font-weight:550;opacity:0;
-    pointer-events:none;transition:all .3s;box-shadow:var(--shadow-lift);z-index:50;max-width:90vw;text-align:center}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  footer{margin-top:40px;font-size:12.5px;color:var(--faint);text-align:center;line-height:1.7}
-  details.help{margin-top:26px;font-size:13.5px;color:var(--muted);background:var(--card);
-    border:1px solid var(--line);border-radius:var(--radius);padding:18px 22px;box-shadow:var(--shadow)}
-  details.help summary{cursor:pointer;font-weight:650;color:var(--ink);font-size:14.5px}
-  details.help ol{margin:12px 0 4px;padding-left:20px}
-  details.help li{margin-bottom:8px}
-  code{background:var(--line-soft);padding:2px 6px;border-radius:6px;font-size:12px}
-  /* ---------- tour ---------- */
-  .spot{box-shadow:0 0 0 3px var(--accent),var(--shadow-lift);transition:box-shadow .2s}
-  .tour{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;
-    width:min(460px,calc(100vw - 28px));background:var(--ink);color:#f4f1e8;border-radius:18px;
-    padding:20px 22px 18px;box-shadow:0 20px 50px rgba(0,0,0,.4);animation:tourRise .4s ease both}
-  @keyframes tourRise{from{opacity:0;transform:translateX(-50%) translateY(16px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
-  .tour .t-step{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:6px}
-  .tour h3{font-family:var(--serif);font-weight:500;font-size:20px;margin:0 0 8px}
-  .tour p{margin:0;font-size:13.5px;line-height:1.65;color:#cfc9ba}
-  .tour .t-nav{display:flex;align-items:center;gap:8px;margin-top:16px}
-  .tour .dots{display:flex;gap:5px;margin-right:auto}
-  .tour .dots i{width:6px;height:6px;border-radius:50%;background:#55503f}
-  .tour .dots i.on{background:var(--gold)}
-  .tour .btn{padding:9px 15px;font-size:13px}
-  .tour .btn-next{background:var(--card);color:var(--ink)}
-  .tour .btn-back{background:#3a362b;color:#e8e3d4}
-  .tour .btn-skip{background:none;color:#8f886f}
-  /* ---------- guide overlay ---------- */
-  .overlay{position:fixed;inset:0;background:rgba(24,20,12,.45);backdrop-filter:blur(3px);z-index:70;
-    display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .25s ease both}
-  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
-  .sheet{background:var(--card);border-radius:22px;max-width:580px;width:100%;max-height:86vh;overflow-y:auto;
-    padding:26px 26px 22px;box-shadow:0 30px 80px rgba(0,0,0,.35);position:relative;animation:rise .3s ease both}
-  .sheet h3{font-family:var(--serif);font-weight:500;font-size:23px;margin:0 0 4px;padding-right:44px}
-  .sheet .sub2{color:var(--muted);font-size:14px;margin:0 0 16px}
-  .close-x{position:absolute;top:16px;right:16px;border:none;background:var(--line-soft);width:34px;height:34px;
-    border-radius:50%;font-size:16px;cursor:pointer;color:var(--muted)}
-  .close-x:hover{background:var(--line);color:var(--ink)}
-  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-  .seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 15px;font-size:13.5px;
-    font-weight:600;cursor:pointer;color:var(--muted);font-family:var(--sans)}
-  .seg button.on{background:var(--ink);color:#fdfbf5;border-color:var(--ink)}
-  .gsteps{list-style:none;margin:0;padding:0}
-  .gsteps li{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--line-soft);font-size:14.5px;line-height:1.55}
-  .gsteps li:last-child{border-bottom:none}
-  .gsteps .gn{font-family:var(--serif);font-style:italic;color:var(--gold);font-size:19px;flex:0 0 22px;text-align:center}
-  .gnote{background:var(--accent-soft);border-radius:12px;padding:11px 14px;font-size:13px;color:var(--accent-ink);margin-top:14px;line-height:1.55}
-  .gtag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
-    background:var(--green-chip);color:var(--green-chip-ink);border-radius:999px;padding:3px 9px}
-  .guide-link{margin-top:14px}
-  .muted{color:var(--muted);font-size:14px}
-  /* ---------- share bar ---------- */
-  .sharebar{background:linear-gradient(135deg,#27493a,#1d3a2c);border-radius:var(--radius);
-    padding:18px 20px;margin-top:22px;box-shadow:var(--shadow-lift)}
-  .sharebar-main{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-  .sharebar-title{color:#f2efe6;font-family:var(--serif);font-size:19px;font-weight:500}
-  .sharebar-sub{color:#aec5b3;font-size:13px;margin-top:2px}
-  .sharebar .btn-accent{background:rgba(255,255,255,.16);color:#fff;white-space:nowrap}
-  .sharebar .btn-accent:hover{background:rgba(255,255,255,.26)}
-  .sharebar-manual{margin-top:12px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px}
-  .sharebar-manual summary{color:#aec5b3;font-size:12.5px;font-weight:600;cursor:pointer}
-  .sharebar-codes{margin-top:8px;display:flex;flex-direction:column;gap:6px}
-  .sharebar-codes .cc{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.2);border-radius:8px;
-    padding:8px 11px;font-size:13px;color:#e8e3d4}
-  .sharebar-codes .cc b{color:#c9b97f;min-width:38px}
-  .sharebar-codes .cc code{flex:1;color:#fff;background:none;font-size:13px;word-break:break-all}
-  .sharebar-codes .cc button{border:none;background:rgba(255,255,255,.14);color:#fff;border-radius:6px;
-    padding:4px 9px;font-size:12px;cursor:pointer}
-  /* ---------- gate tabs ---------- */
-  .tabs{display:flex;gap:4px;background:var(--line-soft);border-radius:10px;padding:4px}
-  .tab{flex:1;border:none;background:none;padding:9px;border-radius:8px;font-size:14px;font-weight:600;
-    cursor:pointer;color:var(--muted);font-family:var(--sans);transition:all .15s}
-  .tab.active{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-  /* ---------- main tabs ---------- */
-  .maintabs{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:5px;margin-top:22px;box-shadow:var(--shadow);overflow-x:auto}
-  .mtab{flex:1;border:none;background:none;padding:10px 12px;border-radius:10px;font-size:14px;font-weight:600;
-    cursor:pointer;color:var(--muted);font-family:var(--sans);white-space:nowrap;transition:all .15s}
-  .mtab.active{background:var(--accent-soft);color:var(--accent-ink)}
-  .mtab:hover:not(.active){color:var(--ink)}
-  /* ---------- wanna-dos ---------- */
-  .wanna-list,.exp-list{list-style:none;padding:0;margin:16px 0 0}
-  .wanna-item{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line-soft)}
-  .wanna-item:last-child{border-bottom:none}
-  .wanna-item.done .wt{text-decoration:line-through;color:var(--faint)}
-  .wt{flex:1;font-weight:550;font-size:15px}
-  .wmeta{font-size:12px;color:var(--faint)}
-  .like{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:#fff;border-radius:999px;
-    padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .15s}
-  .like.on{background:#fdeaea;border-color:#f3c0c0;color:#c0392b}
-  .like:hover{transform:translateY(-1px)}
-  .wplan{border:none;background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;padding:6px 12px;
-    font-size:12.5px;font-weight:600;cursor:pointer}
-  /* ---------- polls ---------- */
-  .pushrow{margin-top:12px;border-top:1px solid rgba(255,255,255,.12);padding-top:10px;color:#cfe0d3;font-size:13px;line-height:1.5}
-  .pushrow button{border:none;background:rgba(255,255,255,.16);color:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;margin-right:4px}
-  .ev{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line-soft)}
-  .ev:first-of-type{border-top:none}
-  .ev .when{font-size:13px;color:var(--muted)}
-  .ev .t{font-family:var(--serif);font-size:17px;font-weight:500}
+  .date b{display:block;font-weight:750;line-height:1}
+  .date span{color:var(--muted);font-size:14px}
+  .date .wd{color:var(--ink);font-weight:600;font-size:15px;display:block;margin-bottom:3px}
+  .ev{display:flex;align-items:center;gap:14px;padding:12px 0}
   .ev .grow{flex:1;min-width:0}
-  .ev .cal{border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent-ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
-  .mycals{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:14px;padding:14px;margin-bottom:16px;font-size:14px;color:var(--accent-ink)}
-  .mycals .btn{margin-top:10px;width:100%}
-  .poll{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px;background:#fff}
-  .poll h4{margin:0 0 4px;font-size:16px;font-family:var(--serif);font-weight:500}
-  .poll-opt{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line-soft)}
-  .poll-opt .ptxt{flex:1;font-size:14px}
-  .vote{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:16px;cursor:pointer;line-height:1}
-  .vote.on{background:var(--green-chip);border-color:var(--green-chip-line)}
-  .vcount{font-size:12px;color:var(--faint);min-width:52px;text-align:right}
-  .poll-best{background:var(--green-chip);border:1px solid var(--green-chip-line);border-radius:10px;padding:8px 12px;
-    font-size:13px;font-weight:600;color:var(--green-chip-ink);margin-top:10px}
-  /* ---------- expenses ---------- */
-  .exp-item{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line-soft);font-size:14px}
-  .exp-item:last-child{border-bottom:none}
-  .exp-amt{font-weight:650;white-space:nowrap}
-  .settle{background:var(--accent-soft);border-radius:12px;padding:14px 16px;margin-top:16px}
-  .settle h4{margin:0 0 8px;font-size:14px;color:var(--accent-ink)}
-  .settle-row{font-size:14px;padding:4px 0}
-  .settle-row b{color:var(--ink)}
-  /* ---------- responsive fixes ---------- */
-  .tour{max-height:70vh;overflow-y:auto}
-  .tour .t-nav{flex-wrap:wrap}
-  .step{flex-wrap:wrap}
-  /* iOS: Zeit-/Datumsfelder sauber in die Breite zwingen */
-  input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;
-    display:block;min-height:46px;box-sizing:border-box}
-  input[type=time]::-webkit-date-and-time-value,input[type=date]::-webkit-date-and-time-value{text-align:left}
-  .card,.row>div,.addrow>div{min-width:0}
-  @media (max-width:600px){
-    /* Alle Feldzeilen untereinander – nichts überlappt */
-    .card .row{flex-direction:column;gap:10px}
-    .card .row>div{flex:1 1 100% !important;width:100%}
-    .card input:not([type=checkbox]):not([type=radio]){width:100%}
-    .maintabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;overflow:visible}
-    .mtab{padding:8px 2px;font-size:11.5px;white-space:normal;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:3px}
-    .mtab .mi{font-size:19px}
-    /* App-artige Tab-Leiste unten, immer mit dem Daumen erreichbar */
-    .maintabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:40;border-radius:18px 18px 0 0;border-bottom:none;
-      padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:var(--nav);
-      -webkit-backdrop-filter:saturate(1.4) blur(14px);backdrop-filter:saturate(1.4) blur(14px);box-shadow:0 -6px 24px rgba(30,40,30,.08)}
-    .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
-    .tour{bottom:calc(84px + env(safe-area-inset-bottom))}
-    .sharebar.compact .sharebar-sub{display:none}
-    .mtab span:last-child{hyphens:none;-webkit-hyphens:none;word-break:keep-all;font-size:11px}
-    .wrap{padding:max(22px,calc(env(safe-area-inset-top) + 10px)) 14px calc(96px + env(safe-area-inset-bottom))}
-    .overlay{align-items:flex-end;padding:0}
-    .sheet{border-radius:26px 26px 0 0;max-height:92vh;padding:30px 20px calc(22px + env(safe-area-inset-bottom));animation:sheetUp .34s cubic-bezier(.2,.8,.2,1) both}
-    .sheet::before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:40px;height:5px;border-radius:9px;background:var(--line)}
-    @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
-    .topbar{flex-wrap:wrap;gap:10px;margin-bottom:24px}
-    .hero{margin-bottom:32px}
-    .card{padding:18px 15px 16px;margin-top:16px;border-radius:16px}
-    .cta,.btn-cta{margin-top:16px}
-    /* Schritt-Kopf kompakter */
-    .step{margin-bottom:14px;gap:9px}
-    .step .no{font-size:18px}
-    .step h2{font-size:16px}
-    .step .opt{margin-left:0;flex-basis:100%;padding-left:28px;margin-top:2px}
-    /* Eingaben: normale Höhe, iOS-Zoom verhindern (16px), linksbündig */
-    input[type=text],input[type=url],input[type=date],input[type=time],input[type=number]{
-      font-size:16px;padding:12px 13px;text-align:left}
-    label{margin-bottom:5px}
-    .row{gap:10px}
-    .row>div{min-width:0}
-    /* Zeit + Dauer: untereinander, volle Breite, sauber tippbar */
-    #cardTime .row{flex-direction:column;gap:12px}
-    #cardTime .row>div{flex:1 1 100%;width:100%}
-    #cardTime input{width:100%;text-align:left}
-    #minDur{max-width:none}
-    .addrow>div{flex:1 1 100%}
-    .addrow .btn{width:100%}
-    /* Wochentage: enges Raster, gut tippbar */
-    .pills{gap:7px}
-    .pills label{flex:1 1 calc(25% - 6px);justify-content:center;padding:9px 4px;font-size:13px}
-    #reqPills label{flex:1 1 100%;justify-content:flex-start}
-    /* Tour & Overlay */
-    .tour{padding:16px 16px 14px;left:14px;right:14px;transform:none;width:auto;max-width:none}
-    @keyframes tourRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-    .tour .btn{padding:9px 12px;font-size:13px}
-    .tour .t-nav{gap:7px}
-    .tour h3{font-size:18px}
-    .sheet{padding:20px 16px 16px;max-height:90vh}
-    .seg{gap:6px}
-    .seg button{flex:1 1 calc(50% - 3px);padding:9px 8px}
-    .member{flex-wrap:wrap}
-    .m-actions{margin-left:auto}
-    /* Hero-Titel nicht zu wuchtig */
-    h1.group{font-size:clamp(30px,8vw,40px)}
+  .ev .t{font-size:18px;font-weight:650;line-height:1.25;overflow-wrap:break-word}
+  .ev .when{color:var(--muted);font-size:15px}
+  .ev .date{width:44px;text-align:center}
+  .ev .date b{font-size:26px}
+  .ev .btn{padding:8px 12px}
+
+  .nudge{background:var(--act-soft);color:var(--act-ink);border-radius:18px;padding:16px 18px;margin-top:20px}
+  .nudge b{font-weight:700}
+  .nudge .btn{margin-top:12px}
+  .start{background:var(--panel);color:var(--panel-ink);border-radius:26px;padding:28px 22px 22px}
+  .start h2{font-size:28px;font-weight:800}
+  .start p{color:var(--panel-muted)}
+  .start .btn{width:100%;margin-top:18px;background:#fff;color:var(--free-ink)}
+  .start .btn+.btn{margin-top:8px;background:transparent;color:#fff}
+
+  /* Ideen */
+  .idea{display:flex;align-items:center;gap:10px;padding:12px 0}
+  .idea .wt{flex:1;min-width:0;border:0;background:none;text-align:left;padding:4px 0;font-size:18px;font-weight:600;line-height:1.25;overflow-wrap:break-word}
+  .idea.done .wt{text-decoration:line-through;color:var(--faint);font-weight:450}
+  .idea .plan{border:0;background:none;color:var(--act-ink);font-weight:600;font-size:15px;padding:4px 0;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+  .like{border:1.5px solid var(--line);background:none;color:var(--muted);border-radius:12px;min-height:44px;min-width:52px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:650;font-size:16px;transition:transform .12s}
+  .like.on{background:#ff7a59;border-color:#ff7a59;color:#24152f}
+  .like.on .i{fill:currentColor}
+
+  /* Umfragen */
+  .poll{padding:18px 0}
+  .poll .ph{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .poll h3{flex:1;margin:0;font-size:19px;font-weight:700;line-height:1.25}
+  .opt{position:relative;overflow:hidden;width:100%;display:flex;align-items:center;gap:12px;min-height:50px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:8px 14px;margin-top:8px;font-size:16px;text-align:left;transition:transform .12s}
+  .opt .fill{position:absolute;left:0;top:0;bottom:0;background:var(--act-soft);transition:width .3s}
+  .opt>*{position:relative}
+  .opt .tick{width:22px;height:22px;border-radius:7px;border:2px solid var(--faint);display:flex;align-items:center;justify-content:center;flex:none}
+  .opt .tick .i{width:14px;height:14px;stroke-width:3.4;opacity:0}
+  .opt.on{border-color:var(--act)}
+  .opt.on .tick{background:var(--act);border-color:var(--act);color:var(--on-act)}
+  .opt.on .tick .i{opacity:1}
+  .opt .txt{flex:1;font-weight:550}
+  .opt .n{font-weight:700;font-variant-numeric:tabular-nums}
+  #pollOptFields input{margin-top:8px}
+
+  /* Kosten */
+  .exp{display:flex;align-items:center;gap:12px;padding:10px 0}
+  .exp .grow{flex:1;min-width:0}
+  .exp b{display:block;font-weight:650;overflow-wrap:break-word}
+  .exp .grow span{color:var(--muted);font-size:15px}
+  .amt{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .settle{margin-top:20px}
+  .settle .row{display:flex;align-items:center;gap:8px;padding:12px 0;border-top:1px solid var(--line)}
+  .settle .row>span:first-child{flex:1}
+
+  /* Gruppe */
+  .member{display:flex;align-items:center;gap:12px;padding:12px 0}
+  .m-meta{flex:1;min-width:0}
+  .m-name{font-weight:650;font-size:17px}
+  .badge{color:var(--muted);font-weight:450;font-size:14px;margin-left:6px}
+  .calchip{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+  .calchip .i{width:14px;height:14px}
+  .calchip.stale{color:var(--red)}
+  .codes{padding-bottom:4px}
+  .cc{display:flex;align-items:center;gap:10px;min-height:48px;border-top:1px solid var(--line);font-size:15px}
+  .cc b{min-width:42px;font-weight:600}
+  .cc code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit;color:var(--muted)}
+  .cc button{border:0;background:none;color:var(--act-ink);font-weight:650;font-size:15px;min-height:44px}
+  .pushrow{margin-top:14px;color:var(--muted);font-size:15px}
+  .links{display:flex;flex-direction:column}
+  .links button{border:0;background:none;text-align:left;font-size:16px;font-weight:600;min-height:52px;padding:0;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}
+  .links button:first-child{border-top:0}
+  footer{margin-top:28px;font-size:14px;color:var(--muted)}
+
+  /* Fenster */
+  .overlay{position:fixed;inset:0;background:rgba(22,14,31,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
+  .sheet{background:var(--card);border-radius:26px;max-width:480px;width:100%;max-height:88vh;max-height:88dvh;overflow-y:auto;padding:24px;position:relative;animation:auf .26s cubic-bezier(.2,.8,.2,1)}
+  @keyframes auf{from{transform:translateY(24px);opacity:0}}
+  .sheet h2{padding-right:44px;font-size:24px}
+  .close-x{position:absolute;top:14px;right:14px;border:0;background:var(--soft);width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  .stack{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+  .seg{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin:16px 0}
+  .seg button{flex:1;border:0;background:none;border-radius:11px;min-height:44px;padding:0 6px;font-size:15px;font-weight:600;color:var(--muted)}
+  .seg button.on,.seg button.active{background:var(--card);color:var(--ink)}
+  .gsteps{margin:0;padding:0;list-style:none}
+  .gsteps li{display:flex;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+  .gsteps li:first-child{border-top:0}
+  .gsteps .gn{font-weight:750;font-size:18px;width:16px;flex:none;color:var(--act-ink)}
+
+  /* Startseite */
+  #groupGate{background:var(--bg);align-items:flex-start;overflow-y:auto;padding:max(48px,calc(env(safe-area-inset-top) + 28px)) 20px 40px;z-index:30}
+  #groupGate .sheet{background:none;padding:0;max-height:none;overflow:visible;animation:none;max-width:420px}
+  #groupGate h1{font-size:38px;font-weight:800;letter-spacing:-.02em;line-height:1.04;margin:0 0 8px}
+  .gbtn{width:100%;border:0;background:var(--card);border-radius:16px;min-height:60px;padding:10px 18px;margin-top:8px;font-size:18px;font-weight:650;display:flex;align-items:center;justify-content:space-between;text-align:left}
+  #recentGroups:not(:empty){margin:24px 0 30px}
+
+  /* Mo, Pi und Blu */
+  .maus{display:block;width:64px;line-height:0;--px:0px;--py:1.5px}
+  .maus svg{display:block;width:100%;overflow:visible}
+  .maus .pup{transform:translate(var(--px),var(--py));transition:transform .12s ease-out}
+  .maus .augen{transform-box:fill-box;transform-origin:center;animation:zwinker 5.2s infinite}
+  .maus[data-w=pi] .augen{animation-delay:-1.7s;animation-duration:6.1s}
+  .maus[data-w=blu] .augen{animation-delay:-3.4s;animation-duration:4.6s}
+  @keyframes zwinker{0%,95%,100%{transform:scaleY(1)}97.500%{transform:scaleY(.08)}}
+  .maus .zu,.maus .mund{display:none}
+  .maus.muede .augen,.weggucken .maus .augen{display:none}
+  .maus.muede .zu,.weggucken .maus .zu{display:block}
+  .maus.redet .mund,.maus.jubel .mund{display:block;transform-box:fill-box;transform-origin:center;animation:red .26s infinite alternate}
+  .maus[data-w=pi] .mund{fill:#ff8cc0}
+  .maus.jubel .mund{animation:none;transform:scale(1.5)}
+  @keyframes red{to{transform:scaleY(.3)}}
+  .maus.hopp{animation:hopp .42s cubic-bezier(.3,.7,.3,1)}
+  .maus.jubel{animation:hopp .5s cubic-bezier(.3,.7,.3,1) 4}
+  .maus.jubel[data-w=mo]{animation-delay:.12s}.maus.jubel[data-w=blu]{animation-delay:.22s}
+  @keyframes hopp{40%{transform:translateY(-22%) scale(.95,1.06)}75%{transform:translateY(0) scale(1.06,.94)}}
+  .trio{display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+  .trio button{border:0;background:none;padding:0;margin:0 -1px;line-height:0;flex:none}
+  .trio .maus{width:92px;margin-bottom:-26px}
+  .trio button:nth-child(2) .maus{width:80px;margin-bottom:22px;box-shadow:none}
+  .trio button:nth-child(2){position:relative}
+  .trio button:nth-child(2) .maus svg{overflow:visible}
+  .trio button:nth-child(2)::after{content:"";position:absolute;left:4%;right:4%;bottom:0;height:24px;background:#ff7a59}
+  .held .trio,.trio.buehne{background:var(--free);--pi:#2b1840;border-radius:28px;height:176px}
+  .held{margin-bottom:24px}
+  .start{--pi:#a184e0;padding-top:12px}
+  .start .trio{height:136px;margin-bottom:20px;border-bottom:3px solid var(--panel-line)}
+  .best,.tour,.nudge{position:relative}
+  .best{--pi:#a184e0}
+  .gucker{position:absolute;right:26px;bottom:calc(100% - 1px);display:flex;align-items:flex-end;height:44px;overflow:hidden;padding-top:12px;height:56px;pointer-events:none}
+  .gucker .maus{width:42px;margin-bottom:-14px}
+  .gucker .maus+.maus{margin-left:4px}
+  .gucker .maus:nth-child(2){margin-bottom:-5px}
+  #bestBox .best{margin-top:58px}
+  #nudge:not(:empty)~#slotSec:has(.gucker) .best{margin-top:58px}
+  #pane-plan .gucker{--pi:#2b1840}
+  @media (prefers-color-scheme:dark){#pane-plan .gucker{--pi:#a184e0}}
+  .schlaf{width:76px;margin:0 0 14px}
+  .sagt{display:flex;align-items:flex-end;gap:14px;margin-top:20px}
+  .sagt .maus{width:62px;flex:none;overflow:hidden}
+  .blase{position:relative;background:var(--card);border-radius:18px;padding:13px 16px;margin-bottom:12px;color:var(--ink);font-size:16px}
+  .blase::before{content:"";position:absolute;left:-9px;bottom:14px;border:solid transparent;border-width:7px 10px 7px 0;border-right-color:var(--card)}
+  .sheet .blase,.box .blase{background:var(--soft)}
+  .sheet .blase::before{border-right-color:var(--soft)}
+  .tour .t-maus{position:absolute;left:22px;bottom:calc(100% - 1px);width:78px;height:74px;overflow:hidden;padding-top:0}
+  .tour .t-maus .maus{width:78px;animation:hoch .32s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes hoch{from{transform:translateY(100%)}}
+  .losbtn{display:flex;align-items:flex-end;gap:14px;width:100%;border:0;background:var(--free);color:#2b1840;--pi:#2b1840;border-radius:18px;min-height:68px;padding:0 18px 0 14px;margin-top:14px;font-size:17px;font-weight:700;text-align:left;overflow:hidden}
+  .losbtn span.t{align-self:center;line-height:1.25}
+  .losbtn .drei{display:flex;height:58px;overflow:hidden;flex:none}
+  .losbtn .drei .maus{width:38px;margin-top:20px}.losbtn .drei .maus:nth-child(2){margin-top:8px;height:42px;box-shadow:0 14px 0 -1.5px #ff7a59}
+  .sheet .buehne{margin:36px 0 0}
+  .sheet h2.los{text-align:center;padding:0 8px;margin-top:20px;font-size:28px;font-weight:800;min-height:1.2em;overflow-wrap:break-word;color:var(--muted)}
+  .sheet h2.fertig{color:var(--ink)}
+  .mitte{text-align:center}
+  .qr{position:relative;width:min(250px,70vw);margin:66px auto 0}
+  .qr .maus{position:absolute;width:88px;left:50%;margin-left:-44px;bottom:calc(100% - 40px)}
+  .qrbox{position:relative;background:#fff;border:4px solid #6c9bff;border-radius:22px;padding:20px}
+  .qrbox svg{display:block;width:100%;height:auto}
+  .rs{display:flex;gap:8px;padding:0 0 12px}
+  .rs button{flex:1;border:1.5px solid var(--line);background:none;border-radius:12px;min-height:44px;font-size:15px;font-weight:650;color:var(--ink);display:flex;align-items:center;justify-content:center}
+  .rs button.tei{flex:0 0 48px;color:var(--act-ink)}
+  .rs .ja{background:#2cc4a4;border-color:#2cc4a4;color:#24152f}
+  .rs .nein{background:var(--soft);border-color:var(--soft)}
+  .wer{color:var(--muted);font-size:15px;margin:-2px 0 14px}
+  .konfetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:95}
+
+  .toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-size:15px;font-weight:550;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;width:max-content;max-width:calc(100vw - 32px);text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .spot{outline:3px solid var(--act);outline-offset:8px;border-radius:14px}
+  .tour{position:fixed;left:0;right:0;margin:0 auto;bottom:20px;z-index:60;width:min(440px,calc(100vw - 24px));background:var(--panel);color:var(--panel-ink);border-radius:22px;padding:20px;--pi:#a184e0;box-shadow:0 12px 40px rgba(22,14,31,.35)}
+  .tour .t-step{color:var(--panel-muted);font-size:14px}
+  .tour h3{font-size:21px;font-weight:750;margin:2px 0 6px}
+  .tour p{color:var(--panel-muted)}
+  .t-nav{display:flex;align-items:center;gap:6px;margin-top:16px}
+  .tour .btn{min-height:44px;padding:8px 14px;font-size:15px}
+  .tour .btn-skip{background:none;color:var(--panel-muted);margin-right:auto;padding-left:0}
+  .tour .btn-back{background:rgba(255,255,255,.12);color:#fff}
+  .tour .btn-next{background:#fff;color:#2b1840}
+  .dots{display:none}
+
+  @media (max-width:640px){
+    .wrap{padding:max(24px,calc(env(safe-area-inset-top) + 14px)) 18px calc(104px + env(safe-area-inset-bottom))}
+    .maintabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:40;border:0;border-top:1px solid var(--line);background:var(--nav);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+    .mtab{flex-direction:column;gap:3px;font-size:12.5px;padding:5px 0;border:0;margin:0;line-height:1.2}
+    .mtab .mi{display:flex;padding:4px 15px;border-radius:12px}
+    .mtab.active .mi{background:var(--act-soft)}
+    .mtab .i{width:22px;height:22px}
+    .toast,.tour{bottom:calc(84px + env(safe-area-inset-bottom))}
+    .overlay:not(#groupGate){align-items:flex-end;padding:0}
+    .overlay:not(#groupGate) .sheet{border-radius:26px 26px 0 0;max-width:none;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+    .ev .btn span{display:none}
+    .wochen{margin-right:-18px}
   }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></symbol>
+  <symbol id="i-idea" viewBox="0 0 24 24"><path d="M9 17.5c0-2-3-3.6-3-7.5a6 6 0 0 1 12 0c0 3.900-3 5.500-3 7.500zM10 21h4"/></symbol>
+  <symbol id="i-poll" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h6"/></symbol>
+  <symbol id="i-euro" viewBox="0 0 24 24"><path d="M18 6.200A7.300 7.300 0 1 0 18 17.800M3.500 10.200h10M3.500 13.800h9"/></symbol>
+  <symbol id="i-crew" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.700"/><path d="M2.500 20c0-3.700 2.900-5.800 6.500-5.800s6.500 2.100 6.500 5.800M15.500 4.700a3.700 3.700 0 0 1 0 6.600M18 14.800c2.200.8 3.500 2.700 3.500 5.200"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.500M7.500 7.500 12 3.500l4.500 4M5 12v6.500a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V12"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="m4 20 1-4.500L16.500 4a2 2 0 0 1 3 0l.5.5a2 2 0 0 1 0 3L8.500 19z"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4.500V9h4.500M4 13a8 8 0 0 0 14.500 3.500L20 15M20 19.500V15h-4.500"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.300c-.7.4-1.100.9-1.100 1.700M12 16.800v.1"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M15.500 4.500 19 8l-3.500 3.500M20 16H5M8.500 12.500 5 16l3.500 3.500"/></symbol>
+</svg>
 
 <!-- ======= Gruppen-Start ======= -->
 <div class="overlay" id="groupGate" style="display:none">
-  <div class="sheet" style="max-width:440px">
-    <div style="text-align:center;margin-bottom:6px">
-      <div class="brand" style="margin-bottom:6px">Friends-App</div>
-      <h3 style="padding-right:0">Willkommen</h3>
-      <p class="sub2">Wähle eine Gruppe oder leg eine neue an.</p>
-    </div>
+  <div class="sheet">
+    <div class="held" data-trio=""></div>
+    <h1 id="gateTitle">Wann können alle?</h1>
+    <p class="lead">Kalender zusammenlegen, freie Zeit finden.</p>
     <div id="recentGroups"></div>
 
-    <div class="tabs" id="gateTabs" style="display:flex;margin-bottom:16px">
-      <button class="tab active" id="gtabJoin" onclick="gateMode('join')">Beitreten</button>
-      <button class="tab" id="gtabNew" onclick="gateMode('new')">Neue Gruppe</button>
+    <div class="seg" id="gateTabs">
+      <button class="active" id="gtabJoin" onclick="gateMode('join')">Beitreten</button>
+      <button id="gtabNew" onclick="gateMode('new')">Neue Gruppe</button>
     </div>
 
-    <!-- Beitreten -->
     <div id="gatePaneJoin">
-      <label>Gruppen-ID oder Einladungs-Link</label>
-      <input type="text" id="joinId" placeholder="z. B. lange-leitung-ab12cd oder ganzer Link" autocomplete="off" onkeydown="if(event.key==='Enter')joinGroup()">
-      <div class="addrow" style="margin-top:8px">
-        <div class="grow"><input type="text" id="joinCode" placeholder="Zugangscode (falls gesetzt)" autocomplete="off" onkeydown="if(event.key==='Enter')joinGroup()"></div>
-        <div><button class="btn btn-accent" onclick="joinGroup()">Beitreten</button></div>
-      </div>
-      <div class="gnote" style="margin-top:14px">Am einfachsten: auf den Einladungs-Link tippen, den dir jemand aus deiner Gruppe geschickt hat – dann bist du direkt drin. Ohne Link brauchst du die Gruppen-ID und ggf. den Code.</div>
+      <div class="f"><label for="joinId">Einladungs-Link oder Gruppen-ID</label>
+      <input type="text" id="joinId" placeholder="Link hier einfügen" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')joinGroup()"></div>
+      <div class="f"><label for="joinCode">Zugangscode</label>
+      <input type="text" id="joinCode" placeholder="Nur nötig, wenn du die ID nimmst" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')joinGroup()"></div>
+      <button class="btn btn-main btn-wide" style="margin-top:18px" onclick="joinGroup()">Beitreten</button>
+      <p class="note">Am schnellsten geht's, wenn du direkt auf den Link tippst, den dir jemand geschickt hat.</p>
     </div>
 
-    <!-- Neu anlegen -->
     <div id="gatePaneNew" style="display:none">
-      <label>Gruppenname</label>
-      <input type="text" id="newGroupName" placeholder="z. B. Lange Leitung" autocomplete="off" onkeydown="if(event.key==='Enter')createGroup()">
-      <div class="addrow" style="margin-top:8px">
-        <div class="grow"><input type="text" id="newGroupCode" placeholder="Zugangscode (optional, empfohlen)" autocomplete="off" onkeydown="if(event.key==='Enter')createGroup()"></div>
-        <div><button class="btn btn-accent" onclick="createGroup()">Anlegen</button></div>
-      </div>
-      <div class="gnote" style="margin-top:14px">Du bekommst einen teilbaren Link. Den schickst du deiner Gruppe – wer ihn öffnet, ist dabei. Der Zugangscode schützt die Gruppe vor Fremden.</div>
+      <div class="f"><label for="newGroupName">Wie heißt eure Gruppe?</label>
+      <input type="text" id="newGroupName" placeholder="z. B. Lange Leitung" autocomplete="off" onkeydown="if(event.key==='Enter')createGroup()"></div>
+      <div class="f"><label for="newGroupCode">Zugangscode</label>
+      <input type="text" id="newGroupCode" placeholder="Leer lassen, dann kommt einer von uns" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')createGroup()"></div>
+      <button class="btn btn-main btn-wide" style="margin-top:18px" onclick="createGroup()">Gruppe anlegen</button>
+      <p class="note">Danach bekommst du einen Link für alle. Der Code steckt schon drin und hält Fremde draußen.</p>
     </div>
   </div>
 </div>
 
 <div class="wrap" id="appWrap">
-
-  <div class="topbar">
-    <div class="brand">Friends-App</div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <button class="btn btn-ghost btn-sm" onclick="switchGroup()">Gruppe wechseln</button>
-      <button class="btn btn-ghost btn-sm" onclick="startTour()">Anleitung</button>
+  <header class="top">
+    <div>
+      <h1 class="group"><span id="groupName">&nbsp;</span></h1>
+      <div class="crew"><div class="avatars" id="avatars"></div><span id="roundCount"></span></div>
     </div>
-  </div>
+    <button class="btn btn-soft btn-sm" onclick="shareRound()"><svg class="i"><use href="#i-share"/></svg>Einladen</button>
+  </header>
 
-  <div class="hero">
-    <div class="greet" id="greet"></div>
-    <h1 class="group"><span id="groupName">&nbsp;</span><button class="edit-name" id="renameBtn" title="Namen ändern" onclick="startRename()">✎</button></h1>
-    <p class="sub">Wann können wir alle? Kalender rein, gemeinsame Lücke raus.</p>
-    <div class="avatars" id="avatars"></div>
-  </div>
+  <nav class="maintabs" id="mainTabs">
+    <button class="mtab active" data-tab="plan" onclick="switchMain('plan')"><span class="mi"><svg class="i"><use href="#i-cal"/></svg></span><span>Termine</span></button>
+    <button class="mtab" data-tab="wanna" onclick="switchMain('wanna')"><span class="mi"><svg class="i"><use href="#i-idea"/></svg></span><span>Ideen</span></button>
+    <button class="mtab" data-tab="poll" onclick="switchMain('poll')"><span class="mi"><svg class="i"><use href="#i-poll"/></svg></span><span>Umfragen</span></button>
+    <button class="mtab" data-tab="cost" onclick="switchMain('cost')"><span class="mi"><svg class="i"><use href="#i-euro"/></svg></span><span>Kosten</span></button>
+    <button class="mtab" data-tab="crew" onclick="switchMain('crew')"><span class="mi"><svg class="i"><use href="#i-crew"/></svg></span><span>Gruppe</span></button>
+  </nav>
 
-  <!-- ===== Gruppe teilen (prominent, ganz oben) ===== -->
-  <div class="sharebar" id="shareBar">
-    <div class="sharebar-main">
-      <div>
-        <div class="sharebar-title">Freunde einladen</div>
-        <div class="sharebar-sub">Link teilen – wer ihn öffnet, ist direkt in deiner Gruppe.</div>
+  <!-- ===== Termine ===== -->
+  <main class="tabpane" id="pane-plan">
+    <div id="nudge"></div>
+    <section class="sec" id="eventsCard" style="display:none">
+      <h2>Steht fest</h2>
+      <ul class="list" id="eventList"></ul>
+    </section>
+    <section class="sec" id="slotSec">
+      <div id="bestBox"></div>
+      <div id="results"></div>
+      <div class="presets" id="presets" role="group" aria-label="Wann passt es euch?">
+        <button data-p="alles" onclick="preset('alles')">Egal wann</button>
+        <button data-p="abend" onclick="preset('abend')">Abends</button>
+        <button data-p="we" onclick="preset('we')">Wochenende</button>
       </div>
-      <button class="btn btn-accent" onclick="shareRound()">🔗 Gruppen-Link teilen</button>
-    </div>
-    <details class="sharebar-manual">
-      <summary>Manuell beitreten lassen (ID &amp; Code)</summary>
-      <div class="sharebar-codes" id="shareCodes"></div>
-    </details>
-    <div class="pushrow" id="pushRow"></div>
-  </div>
-
-  <!-- ===== Tab-Navigation ===== -->
-  <div class="maintabs" id="mainTabs">
-    <button class="mtab active" data-tab="plan" onclick="switchMain('plan')"><span class="mi">📅</span><span>Termine</span></button>
-    <button class="mtab" data-tab="wanna" onclick="switchMain('wanna')"><span class="mi">💡</span><span>Wanna-dos</span></button>
-    <button class="mtab" data-tab="poll" onclick="switchMain('poll')"><span class="mi">🗳️</span><span>Umfragen</span></button>
-    <button class="mtab" data-tab="cost" onclick="switchMain('cost')"><span class="mi">💶</span><span>Kosten</span></button>
-  </div>
-
-  <!-- ===== TAB: Termin finden ===== -->
-  <div class="tabpane" id="pane-plan">
-
-  <div class="card" id="eventsCard" style="display:none">
-    <div class="step"><span class="no">★</span><h2>Geplante Treffen</h2></div>
-    <div id="eventList"></div>
-  </div>
-
-  <!-- 1 · Kalender hinzufügen -->
-  <div class="card" id="cardAdd">
-    <div class="step"><span class="no">1</span><h2>Kalender dazulegen</h2></div>
-    <div class="mycals" id="myCalsBox" style="display:none"></div>
-    <div class="addrow">
-      <div class="grow">
-        <label>Name</label>
-        <input type="text" id="personName" placeholder="z. B. Jamie" autocomplete="off">
-      </div>
-    </div>
-    <div style="margin-top:14px">
-      <label>Kalender-Link einfügen</label>
-      <div class="addrow">
-        <div class="grow"><input type="url" id="urlInput" placeholder="webcal://… oder https://….ics" onkeydown="if(event.key==='Enter')handleUrl()"></div>
-        <div><button class="btn btn-accent" id="urlBtn" onclick="handleUrl()">Hinzufügen</button></div>
-      </div>
-    </div>
-    <label class="chk"><input type="checkbox" id="incAllDay" checked> Ganztägige Einträge zählen als belegt</label>
-    <div class="guide-link"><button class="btn btn-ghost btn-sm" onclick="openGuide()">Woher bekomme ich meinen Kalender-Link? →</button></div>
-    <details class="alt">
-      <summary>Kein Link möglich? Notfall: .ics-Datei</summary>
-      <div class="addrow" style="margin-top:12px">
-        <input type="file" id="fileInput" accept=".ics,text/calendar" multiple style="display:none" onchange="handleFiles()">
-        <div><button class="btn btn-ghost btn-sm" onclick="pickFiles()">＋ .ics-Dateien wählen</button></div>
-      </div>
-      <div class="hint"><b>Achtung:</b> Eine Datei ist nur eine Momentaufnahme und aktualisiert sich <b>nie</b>. Neue Termine fehlen dann. Wenn irgendwie möglich, nimm den Link – die Anleitung oben zeigt, wo du ihn findest.</div>
-    </details>
-  </div>
-
-  <!-- 2 · Die Crew -->
-  <div class="card">
-    <div class="step"><span class="no">2</span><h2>Deine Gruppe</h2><span class="opt" id="roundCount"></span></div>
-    <ul class="members" id="memberList"></ul>
-    <div id="demoWrap" style="margin-top:10px"><button class="btn btn-ghost btn-sm" onclick="loadDemo()">Beispieldaten ansehen</button></div>
-  </div>
-
-  <!-- 3 · Zeit -->
-  <div class="card" id="cardTime">
-    <div class="step"><span class="no">3</span><h2>Nur die Zeit zählt</h2><span class="opt">gesucht wird automatisch ab heute</span></div>
-    <div class="row">
-      <div><label>Frühestens</label><input type="time" id="winStart" value="08:00" onchange="saveSettings()"></div>
-      <div><label>Spätestens</label><input type="time" id="winEnd" value="23:00" onchange="saveSettings()"></div>
-      <div><label>Mindestdauer (Min.)</label><input type="number" id="minDur" value="60" min="15" step="15" onchange="saveSettings()"></div>
-    </div>
-    <div class="sect">
-      <label>Wochentage</label>
-      <div class="pills" id="weekdays"></div>
-    </div>
-    <div class="sect" id="reqSect" style="display:none">
-      <label>Wer muss frei sein?</label>
-      <div class="pills" id="reqPills"></div>
-    </div>
-    <details class="alt" style="margin-top:16px">
-      <summary>Zeitraum eingrenzen (optional)</summary>
-      <div class="row" style="margin-top:12px">
-        <div><label>Von</label><input type="date" id="fromDate" onchange="saveSettings()"></div>
-        <div><label>Bis</label><input type="date" id="toDate" onchange="saveSettings()"></div>
-      </div>
-    </details>
-  </div>
-
-  <button class="btn btn-primary btn-cta" id="ctaBtn" onclick="findSlots()">Nächste gemeinsame freie Slots finden</button>
-
-  <div class="results" id="results"></div>
-
-  <div style="text-align:center;margin-top:26px">
-    <button class="btn btn-ghost" onclick="openGuide()">Anleitung: So exportierst du deinen Kalender</button>
-  </div>
-  </div><!-- /pane-plan -->
-
-  <!-- ===== TAB: Wanna-dos ===== -->
-  <div class="tabpane" id="pane-wanna" style="display:none">
-    <div class="card">
-      <div class="step"><span class="no">💡</span><h2>Wanna-dos</h2></div>
-      <p class="muted" style="margin:-8px 0 14px">Was wollt ihr zusammen machen? Ideen sammeln, abstimmen, planen.</p>
-      <div class="addrow">
-        <div class="grow"><input type="text" id="wannaInput" placeholder="z. B. Zusammen kochen, Wandern, Kino…" onkeydown="if(event.key==='Enter')addWanna()"></div>
-        <div><button class="btn btn-accent" onclick="addWanna()">Hinzufügen</button></div>
-      </div>
-      <ul class="wanna-list" id="wannaList"></ul>
-    </div>
-  </div>
-
-  <!-- ===== TAB: Umfragen ===== -->
-  <div class="tabpane" id="pane-poll" style="display:none">
-    <div class="card">
-      <div class="step"><span class="no">🗳️</span><h2>Terminvorschlag-Umfrage</h2></div>
-      <p class="muted" style="margin:-8px 0 14px">Mehrere Termine vorschlagen, alle stimmen ab – wer kann wann?</p>
-      <div id="pollForm" style="display:none;background:var(--line-soft);border-radius:12px;padding:14px;margin-bottom:14px">
-        <input type="text" id="pollTitle" placeholder="Titel, z. B. Wann treffen wir uns?" style="margin-bottom:8px">
-        <input type="text" id="pollOpts" placeholder="Optionen mit Komma: Fr 20 Uhr, Sa 18 Uhr, So Brunch">
-        <div style="display:flex;gap:8px;margin-top:10px">
-          <button class="btn btn-accent btn-sm" onclick="createPoll()">Umfrage starten</button>
-          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('pollForm').style.display='none'">Abbrechen</button>
+      <details class="filter" id="cardTime">
+        <summary><span id="filterText"></span></summary>
+        <div class="body">
+          <div class="two">
+            <div><label for="winStart">Frühestens</label><input type="time" id="winStart" value="08:00" onchange="saveSettings()"></div>
+            <div><label for="winEnd">Spätestens</label><input type="time" id="winEnd" value="23:00" onchange="saveSettings()"></div>
+          </div>
+          <div class="f"><label for="minDur">Mindestens so lang</label>
+            <select id="minDur" onchange="saveSettings()"><option value="30">30 Minuten</option><option value="60" selected>1 Stunde</option><option value="120">2 Stunden</option><option value="180">3 Stunden</option><option value="240">4 Stunden</option><option value="360">6 Stunden</option></select></div>
+          <div class="f"><label>An diesen Tagen</label><div class="pills" id="weekdays"></div></div>
+          <div class="f" id="reqSect" style="display:none"><label>Wer muss dabei sein?</label><div class="pills" id="reqPills"></div></div>
+          <div class="f two">
+            <div><label for="fromDate">Ab</label><input type="date" id="fromDate" onchange="saveSettings()"></div>
+            <div><label for="toDate">Bis</label><input type="date" id="toDate" onchange="saveSettings()"></div>
+          </div>
         </div>
-      </div>
-      <button class="btn btn-accent btn-sm" id="pollNewBtn" onclick="document.getElementById('pollForm').style.display='block';this.style.display='none'">+ Neue Umfrage</button>
-      <div id="pollList" style="margin-top:16px"></div>
-    </div>
-  </div>
+      </details>
+    </section>
+  </main>
 
-  <!-- ===== TAB: Kosten ===== -->
-  <div class="tabpane" id="pane-cost" style="display:none">
-    <div class="card">
-      <div class="step"><span class="no">💶</span><h2>Kosten-Splitter</h2></div>
-      <p class="muted" style="margin:-8px 0 14px">Wer hat was ausgelegt? Am Ende: wer schuldet wem wie viel.</p>
-      <div class="row">
-        <div style="flex:2"><input type="text" id="expWho" placeholder="Wer hat gezahlt?" onkeydown="if(event.key==='Enter')addExpense()"></div>
-        <div style="flex:3"><input type="text" id="expWhat" placeholder="Wofür?" onkeydown="if(event.key==='Enter')addExpense()"></div>
-        <div style="flex:1"><input type="number" id="expAmount" placeholder="€" min="0" step="0.01" onkeydown="if(event.key==='Enter')addExpense()"></div>
+  <!-- ===== Ideen ===== -->
+  <main class="tabpane" id="pane-wanna" style="display:none">
+    <section class="sec">
+      <h2>Was wollt ihr machen?</h2>
+      <p class="lead">Idee rein, Herz drauf, Termin finden.</p>
+      <div class="inline"><input type="text" id="wannaInput" aria-label="Neue Idee" placeholder="z. B. Zusammen kochen" onkeydown="if(event.key==='Enter')addWanna()"><button class="btn btn-main" onclick="addWanna()">Rein damit</button></div>
+      <button class="losbtn" id="losKnopf" style="display:none" onclick="losen()"></button>
+      <ul class="list" id="wannaList" style="margin-top:14px"></ul>
+    </section>
+  </main>
+
+  <!-- ===== Umfragen ===== -->
+  <main class="tabpane" id="pane-poll" style="display:none">
+    <section class="sec">
+      <h2>Umfragen</h2>
+      <p class="lead">Mehrfach antippen geht: Stimm für alles, was dir passt.</p>
+      <div class="box" id="pollForm" style="display:none">
+        <div><label for="pollTitle">Worum geht's?</label><input type="text" id="pollTitle" placeholder="z. B. Wo gehen wir essen?"></div>
+        <div class="f"><label>Zur Auswahl</label><div id="pollOptFields"></div></div>
+        <div class="stack"><button class="btn btn-main" onclick="createPoll()">Umfrage starten</button><button class="btn btn-text" onclick="pollForm(false)">Abbrechen</button></div>
       </div>
-      <button class="btn btn-accent btn-sm" style="margin-top:12px" onclick="addExpense()">+ Ausgabe eintragen</button>
-      <ul class="exp-list" id="expList"></ul>
+      <button class="btn btn-main btn-wide" id="pollNewBtn" onclick="pollForm(true)">Neue Umfrage</button>
+      <div class="list" id="pollList" style="margin-top:8px"></div>
+    </section>
+  </main>
+
+  <!-- ===== Kosten ===== -->
+  <main class="tabpane" id="pane-cost" style="display:none">
+    <section class="sec">
+      <h2>Wer hat was ausgelegt?</h2>
+      <div class="box" style="margin-top:14px">
+        <div><label for="expWhat">Wofür</label><input type="text" id="expWhat" placeholder="z. B. Pizza" onkeydown="if(event.key==='Enter')addExpense()"></div>
+        <div class="f two">
+          <div><label for="expWho">Bezahlt von</label><input type="text" id="expWho" list="names" placeholder="Name" autocomplete="off" onkeydown="if(event.key==='Enter')addExpense()"><datalist id="names"></datalist></div>
+          <div><label for="expAmount">Betrag in €</label><input type="number" inputmode="decimal" id="expAmount" placeholder="0,00" min="0" step="0.01" onkeydown="if(event.key==='Enter')addExpense()"></div>
+        </div>
+        <button class="btn btn-main btn-wide" style="margin-top:16px" onclick="addExpense()">Eintragen</button>
+      </div>
       <div id="settleBox"></div>
-    </div>
-  </div>
+      <ul class="list" id="expList" style="margin-top:20px"></ul>
+    </section>
+  </main>
 
-  <footer>
-    Termindetails bleiben privat – geteilt werden nur Belegt-Zeiten.<br>
-    Jede Gruppe hat ihren eigenen gemeinsamen Speicher – alle mit dem Link sehen live dieselbe Gruppe, ganz ohne Login.
-  </footer>
+  <!-- ===== Gruppe ===== -->
+  <main class="tabpane" id="pane-crew" style="display:none">
+    <section class="sec">
+      <h2>Wer ist dabei</h2>
+      <ul class="list" id="memberList"></ul>
+    </section>
+
+    <section class="sec" id="cardAdd">
+      <h2>Kalender dazulegen</h2>
+      <p class="lead">Die anderen sehen nur, wann du belegt bist. Was du vorhast, bleibt bei dir.</p>
+      <div class="nudge" id="myCalsBox" style="display:none;margin:0 0 14px"></div>
+      <div class="box">
+        <div><label for="personName">Dein Name</label><input type="text" id="personName" placeholder="z. B. Jamie" autocomplete="off"></div>
+        <div class="f"><label for="urlInput">Kalender-Link</label><input type="url" id="urlInput" placeholder="webcal://…" onkeydown="if(event.key==='Enter')handleUrl()"></div>
+        <button class="btn btn-soft btn-sm btn-wide" style="margin-top:8px" onclick="openGuide()">Wo finde ich den Link?</button>
+        <label class="chk"><input type="checkbox" id="incAllDay" checked> Ganztägige Termine zählen als belegt</label>
+        <button class="btn btn-main btn-wide" style="margin-top:14px" id="urlBtn" onclick="handleUrl()">Kalender hinzufügen</button>
+        <details style="margin-top:8px">
+          <summary>Ohne Link: Datei hochladen</summary>
+          <p class="note" style="margin:0 0 12px">Eine .ics-Datei ist nur ein Schnappschuss. Neue Termine kommen nicht nach. Nimm den Link, wenn es irgendwie geht.</p>
+          <input type="file" id="fileInput" accept=".ics,text/calendar" multiple style="display:none" onchange="handleFiles()">
+          <button class="btn btn-soft btn-sm" onclick="pickFiles()">Datei wählen</button>
+        </details>
+      </div>
+    </section>
+
+    <section class="sec" id="shareBar">
+      <h2>Freunde einladen</h2>
+      <p class="lead">Wer den Link öffnet, ist direkt drin. Ohne Konto.</p>
+      <button class="btn btn-main btn-wide" onclick="shareRound()"><svg class="i"><use href="#i-share"/></svg>Link teilen</button>
+      <button class="btn btn-soft btn-wide" style="margin-top:8px" onclick="zeigQR()">QR-Code zeigen</button>
+      <details style="margin-top:6px"><summary>ID und Code anzeigen</summary><div class="codes" id="shareCodes"></div></details>
+    </section>
+
+    <section class="sec">
+      <h2>Mitteilungen</h2>
+      <div class="pushrow" id="pushRow" style="margin-top:0"></div>
+    </section>
+
+    <section class="sec links">
+      <button id="renameBtn" onclick="startRename()"><svg class="i"><use href="#i-pen"/></svg>Gruppe umbenennen</button>
+      <button onclick="startTour()"><svg class="i"><use href="#i-help"/></svg>So funktioniert's</button>
+      <button onclick="switchGroup()"><svg class="i"><use href="#i-swap"/></svg>Andere Gruppe öffnen</button>
+    </section>
+    <footer>Alle mit dem Link sehen dieselbe Gruppe, live und ohne Login.</footer>
+  </main>
 </div>
 
 <div class="overlay" id="guide" style="display:none" onclick="if(event.target===this)closeGuide()">
-  <div class="sheet">
-    <button class="close-x" onclick="closeGuide()">✕</button>
-    <h3>So bekommst du deinen Kalender-Link</h3>
-    <p class="sub2">Du brauchst nur den Freigabe-Link deines Kalenders. Wo liegt deiner?</p>
-    <div class="seg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Kalender-Link finden">
+    <button class="close-x" aria-label="Schließen" onclick="closeGuide()"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2>So findest du deinen Kalender-Link</h2>
+    <div class="seg" id="guideSeg">
       <button data-k="iphone" onclick="setGuideTab('iphone')">iPhone</button>
-      <button data-k="mac" onclick="setGuideTab('mac')">Mac / iCloud</button>
-      <button data-k="supershift" onclick="setGuideTab('supershift')">Supershift</button>
+      <button data-k="mac" onclick="setGuideTab('mac')">Mac</button>
       <button data-k="google" onclick="setGuideTab('google')">Google</button>
+      <button data-k="supershift" onclick="setGuideTab('supershift')">Supershift</button>
     </div>
     <div id="guideBody"></div>
   </div>
 </div>
 
 <div class="tour" id="tour" style="display:none">
+  <div id="tMaus"></div>
   <div class="t-step" id="tStep"></div>
   <h3 id="tTitle"></h3>
   <p id="tBody"></p>
@@ -636,29 +585,36 @@
 </div>
 
 <div class="overlay" id="slotSheet" style="display:none" onclick="if(event.target===this)closeSlot()">
-  <div class="sheet" style="max-width:440px">
-    <h3 style="padding-right:0">Treffen festlegen</h3>
-    <p class="sub2" id="slotWhen" style="margin-bottom:14px"></p>
-    <label>Was macht ihr?</label>
-    <input type="text" id="slotTitle" placeholder="z. B. Bowling, Essen, Spieleabend" onkeydown="if(event.key==='Enter')fixSlot()">
-    <div class="row" style="margin-top:12px">
-      <div><label>Von</label><input type="time" id="slotFrom"></div>
-      <div><label>Bis</label><input type="time" id="slotTo"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Treffen festlegen">
+    <button class="close-x" aria-label="Schließen" onclick="closeSlot()"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2 id="slotDay"></h2>
+    <p class="lead" id="slotWhen"></p>
+    <div><label for="slotTitle">Was macht ihr?</label><input type="text" id="slotTitle" placeholder="z. B. Bowling" onkeydown="if(event.key==='Enter')fixSlot()"></div>
+    <div class="f two">
+      <div><label for="slotFrom">Von</label><input type="time" id="slotFrom"></div>
+      <div><label for="slotTo">Bis</label><input type="time" id="slotTo"></div>
     </div>
-    <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
-      <button class="btn btn-primary" onclick="fixSlot()">✅ Für die Gruppe festlegen</button>
-      <button class="btn btn-ghost" onclick="slotToCal()">📅 Nur in meinen Kalender</button>
-      <button class="btn btn-ghost" onclick="copySlot(curSlot[0],curSlot[1]);closeSlot()">Text kopieren</button>
-      <button class="btn btn-ghost" style="background:none;color:var(--muted)" onclick="closeSlot()">Abbrechen</button>
+    <div class="stack">
+      <button class="btn btn-main" onclick="fixSlot()">Für alle festlegen</button>
+      <button class="btn btn-soft" onclick="slotToCal()">Nur in meinen Kalender</button>
+      <button class="btn btn-text" onclick="copySlot(curSlot[0],curSlot[1]);closeSlot()">Zeit kopieren</button>
     </div>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="overlay" id="mausSheet" style="display:none" onclick="if(event.target===this)sheetZu()">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <button class="close-x" aria-label="Schließen" onclick="sheetZu()"><svg class="i"><use href="#i-x"/></svg></button>
+    <div id="mausInhalt"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 /* ================= state ================= */
-const COLORS=['#2e5742','#a35632','#44588e','#8a6d3b','#7b4a6b','#3f7d7a','#9d4a4a','#5e6b3f'];
+const COLORS=['#ff7a59','#2cc4a4','#6c9bff','#ff8cc0','#b08cff','#9bd34a','#4cc7ee','#dfa57f'];
+const ico=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const DAY=86400000, HORIZON=90;
 const API='https://lange-leitung-proxy.jamie-lee-riedel.workers.dev';
 let groupId=null;             // aktuelles Gruppen-Schubfach
@@ -678,12 +634,12 @@ let myId=null;               // stabile Geräte-ID für Likes/Votes
 const $=id=>document.getElementById(id);
 const esc=s=>(s+'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uuid=()=> (crypto.randomUUID ? crypto.randomUUID() : Date.now()+'-'+Math.random().toString(36).slice(2));
+// Farbe pro Person: feste Reihenfolge nach ID, damit sich in kleinen Gruppen nichts doppelt
+const farbe=m=>COLORS[Math.max(0,members.map(x=>x.id).sort().indexOf(m.id))%COLORS.length];
+const avatar=m=>`<span class="av" style="background:${farbe(m)}" title="${esc(m.name)}">${esc((m.name||'?')[0].toUpperCase())}</span>`;
 const colorFor=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length];};
 
 /* ================= init ================= */
-const GREETS={1:'Schönen Montag',2:'Schönen Dienstag',3:'Schönen Mittwoch',4:'Schönen Donnerstag',5:'Schönen Freitag',6:'Schönes Wochenende',0:'Schönen Sonntag'};
-$('greet').textContent=GREETS[new Date().getDay()]+' ✳';
-
 const WD=[['Mo',1],['Di',2],['Mi',3],['Do',4],['Fr',5],['Sa',6],['So',0]];
 WD.forEach(([lbl,val])=>{
   const l=document.createElement('label');
@@ -729,7 +685,7 @@ function showGate(){
   ['joinId','joinCode','newGroupName','newGroupCode'].forEach(i=>{if($(i))$(i).value='';});
   const r=recentGroups();
   $('recentGroups').innerHTML = r.length
-    ? '<label>Deine Gruppen</label>'+r.map(g=>`<button class="btn btn-ghost" style="width:100%;justify-content:space-between;margin-bottom:8px" onclick="enterGroup('${g.id}',null,${g.code?`'${esc(g.code)}'`:'null'})"><span>${esc(g.name)}</span><span style="color:var(--faint)">öffnen →</span></button>`).join('')
+    ? '<label>Deine Gruppen</label>'+r.map(g=>`<button class="gbtn" onclick="enterGroup('${g.id}',null,${g.code?`'${esc(g.code)}'`:'null'})">${esc(g.name)}</button>`).join('')
     : '';
 }
 function gateMode(mode){
@@ -792,24 +748,24 @@ function askCode(id){
   if($('gatePaneJoin'))$('gatePaneJoin').style.display='none';
   if($('gatePaneNew'))$('gatePaneNew').style.display='none';
   $('recentGroups').innerHTML=`<label>Zugangscode für „${esc(groupName||'diese Gruppe')}"</label>
-    <div class="addrow"><div class="grow"><input type="text" id="codeInput" placeholder="Code eingeben" onkeydown="if(event.key==='Enter')tryCode('${id}')"></div>
-    <div><button class="btn btn-accent" onclick="tryCode('${id}')">Öffnen</button></div></div>
-    <div class="gnote" style="margin-top:10px">Diese Gruppe ist mit einem Code geschützt. Frag jemanden aus deiner Gruppe oder nutze den vollständigen Einladungs-Link.</div>`;
-  document.querySelector('#groupGate h3').textContent='Geschützte Gruppe';
+    <div class="inline"><input type="text" id="codeInput" placeholder="Code" autocapitalize="off" onkeydown="if(event.key==='Enter')tryCode('${id}')">
+    <button class="btn btn-main" onclick="tryCode('${id}')">Öffnen</button></div>
+    <p class="note">Den Code hat jeder aus der Gruppe. Oder du nimmst den ganzen Einladungs-Link, da steckt er schon drin.</p>`;
+  $('gateTitle').textContent='Einmal den Code, bitte';
 }
 async function tryCode(id){
   const code=$('codeInput').value.trim(); if(!code)return;
   groupCode=code;
   const res=await loadGroup();
   if(res==='locked'){ toast('Code stimmt nicht'); return; }
-  document.querySelector('#groupGate h3').textContent='Willkommen';
+  $('gateTitle').textContent='Wann können alle?';
   if($('gateTabs'))$('gateTabs').style.display='flex';
   $('groupGate').style.display='none'; $('appWrap').style.display='';
   rememberGroup(id,groupName,groupCode); renderAll(); startSync(); maybeStartTour();
   syncMyCalUrls().then(()=>refreshCals());
 }
-function switchGroup(){ stopSync(); $('results').innerHTML=''; groupId=null; members=[];wannados=[];polls=[];expenses=[];events=[];groupCode='';groupName='';
-  document.querySelector('#groupGate h3').textContent='Willkommen'; showGate(); }
+function switchGroup(){ stopSync(); $('results').innerHTML=''; $('bestBox').innerHTML=''; tagSel=null; slotSel=null; switchMain('plan'); groupId=null; members=[];wannados=[];polls=[];expenses=[];events=[];groupCode='';groupName='';
+  $('gateTitle').textContent='Wann können alle?'; showGate(); }
 
 /* ================= KV-Sync ================= */
 function applyData(d){
@@ -879,13 +835,13 @@ function applySettings(){
   let s={}; try{s=JSON.parse(localStorage.getItem('fs2.settings')||'{}');}catch(e){}
   if(s.from)$('fromDate').value=s.from;
   if(s.to)$('toDate').value=s.to;
-  if(s.ws)$('winStart').value=s.ws; if(s.we)$('winEnd').value=s.we; if(s.md)$('minDur').value=s.md;
+  if(s.ws)$('winStart').value=s.ws; if(s.we)$('winEnd').value=s.we; if(s.md){ const o=$('minDur'); if(![...o.options].some(x=>x.value==s.md)) o.add(new Option(fmtDur(+s.md),s.md)); o.value=s.md; }
   if(Array.isArray(s.wd))document.querySelectorAll('#weekdays input').forEach(i=>i.checked=s.wd.includes(+i.value));
 }
 function saveSettings(){ try{ localStorage.setItem('fs2.settings',JSON.stringify({
   from:$('fromDate').value,to:$('toDate').value,ws:$('winStart').value,we:$('winEnd').value,
   md:$('minDur').value,wd:[...document.querySelectorAll('#weekdays input:checked')].map(i=>+i.value)
-}));}catch(e){} }
+}));}catch(e){} filterText(); refreshSlots(); }
 
 /* ================= members ================= */
 function allMembers(){
@@ -893,41 +849,39 @@ function allMembers(){
     .map(m=>({...m,mine:true,local:false}));
 }
 function renderAll(){
-  renderEvents(); renderPush(); renderMyCals();
-  clearTimeout(window._autoT); window._autoT=setTimeout(()=>{ if(groupId&&!$('results').children.length&&allMembers().some(m=>(m.calendars||[]).length)) try{findSlots(true);}catch(e){} },60);
-  { const sb=$('shareBar'); if(sb) sb.classList.toggle('compact', members.filter(m=>!m.demo).length>=2); }
+  renderEvents(); renderPush(); renderMyCals(); filterText(); refreshSlots(); renderNudge();
   const ms=allMembers();
   // avatars
-  $('avatars').innerHTML=ms.map(m=>`<span class="av" style="background:${m.color}" title="${esc(m.name)}">${esc((m.name||'?')[0].toUpperCase())}</span>`).join('');
+  const vorn=ms.slice(0,6);
+  $('avatars').innerHTML=vorn.map(avatar).join('');
+  $('names').innerHTML=ms.map(m=>`<option value="${esc(m.name)}">`).join('');
   // group name
   $('groupName').textContent=groupName;
-  $('renameBtn').style.display='inline-block';
-  $('roundCount').textContent=ms.length?ms.length+(ms.length===1?' Person':' Personen'):'';
+  $('renameBtn').style.display='';
+  $('roundCount').textContent=ms.length?(ms.length===1?'Erst eine Person dabei':ms.length+' Leute dabei'):'Noch niemand dabei';
   // list
   const list=$('memberList');
-  if(!ms.length){ list.innerHTML='<li class="empty-members">Noch niemand da – leg oben den ersten Kalender dazu.</li>'; }
+  if(!ms.length){ list.innerHTML='<li class="leer">Noch niemand da. Leg unten den ersten Kalender dazu.</li>'; }
   else list.innerHTML=ms.map(m=>{
     const cals=m.calendars||[], evts=cals.reduce((a,c)=>a+(c.busy?c.busy.length:0),0);
     const delBtn=pendingDelete===m.id
-      ?`<button class="x confirm" onclick="removeMember('${m.id}')">Wirklich löschen?</button>`
-      :`<button class="x" title="Entfernen" onclick="askDelete('${m.id}')">×</button>`;
+      ?`<button class="x confirm" onclick="removeMember('${m.id}')">Entfernen?</button>`
+      :`<button class="x" aria-label="${esc(m.name)} entfernen" onclick="askDelete('${m.id}')">${ico('x')}</button>`;
     return `<li class="member">
-      <span class="av" style="background:${m.color};width:38px;height:38px;font-size:15px">${esc((m.name||'?')[0].toUpperCase())}</span>
+      ${avatar(m)}
       <div class="m-meta">
-        <div class="m-name">${esc(m.name)}${m.demo?'<span class="badge local">Demo</span>':''}</div>
-        <div class="cal-chips">${cals.map(calChip).join('')}</div>
+        <div class="m-name">${esc(m.name)}${m.demo?'<span class="badge">Beispiel</span>':''}</div>
+        <div>${cals.map(calChip).join('')}</div>
       </div>
-      <div class="m-actions">${delBtn}</div>
+      ${delBtn}
     </li>`;}).join('');
-  // demo button
-  $('demoWrap').style.display=ms.length?'none':'block';
   // share bar codes
   renderShareCodes();
   // required pills
   const rs=$('reqSect');
   if(ms.length>1){
     rs.style.display='block';
-    $('reqPills').innerHTML=ms.map(m=>`<label><input type="checkbox" ${required[m.id]===false?'':'checked'} onchange="required['${m.id}']=this.checked">${esc(m.name)}</label>`).join('');
+    $('reqPills').innerHTML=ms.map(m=>`<label><input type="checkbox" ${required[m.id]===false?'':'checked'} onchange="required['${m.id}']=this.checked;refreshSlots()">${esc(m.name)}</label>`).join('');
   } else rs.style.display='none';
   // neue Funktionen
   renderWanna(); renderPolls(); renderExpenses();
@@ -938,7 +892,7 @@ async function removeMember(id){
   members=members.filter(m=>m.id!==id);
   renderAll();
   const ok=await saveMembers();
-  toast(ok?'Entfernt':'Entfernt (offline – wird synchronisiert)');
+  toast(ok?'Entfernt':'Entfernt. Du bist offline, die anderen sehen es später.');
 }
 
 /* ================= adding calendars ================= */
@@ -963,7 +917,7 @@ async function handleFiles(){
   if(!cals.length)return;
   await addEntry(name,cals);
   rememberMyCals(cals.map(c=>({key:c.key,label:c.label,incAllDay:c.incAllDay,busy:c.busy,src:'file'})));
-  toast('Datei hinzugefügt – aktualisiert sich aber nicht. Besser als Link.');
+  toast('Datei ist drin. Neue Termine kommen damit aber nicht nach.');
 }
 // Dein eigener Cloudflare-Worker-Proxy. Nach dem Deploy hier eintragen,
 // z. B. 'https://lange-leitung-proxy.DEINNAME.workers.dev'. Leer = nur öffentliche Proxys.
@@ -997,7 +951,7 @@ async function handleUrl(){
   btn.disabled=true; btn.textContent='Lädt…';
   const text=await fetchIcs(url);
   btn.disabled=false; btn.textContent=old;
-  if(!text){ toast('Link ließ sich nicht laden – bitte .ics-Datei hochladen'); return; }
+  if(!text){ toast('Der Link lädt nicht. Prüf ihn nochmal oder lade eine Datei hoch.'); return; }
   let label='Link'; try{label=new URL(url).hostname.replace(/^www\./,'');}catch(e){}
   try{
     const cal={id:uuid(),key:'l'+fnv(url),src:'link',label,incAllDay:$('incAllDay').checked,busy:parseICS(text),fetchedAt:Date.now()};
@@ -1026,7 +980,7 @@ async function addEntry(name,cals){
   lastUpdated=Date.now();
   renderAll();
   const ok=await saveMembers();
-  toast(cals.length+' Kalender für '+name+' hinzugefügt ✓'+(ok?'':' (offline – wird synchronisiert)'));
+  toast((cals.length===1?'Kalender ist drin':cals.length+' Kalender sind drin')+(ok?'':'. Du bist offline, die anderen sehen es später.'));
 }
 
 /* ================= Meine Kalender (geräteübergreifend in allen Gruppen) + Auto-Update ================= */
@@ -1056,8 +1010,8 @@ function renderMyCals(){
   const miss=groupId?missingMyCals():[];
   if(!miss.length||!myName()){ box.style.display='none'; return; }
   box.style.display='';
-  box.innerHTML=`<b>Deine Kalender auch hier nutzen?</b><br>${miss.length===1?'1 gespeicherter Kalender':miss.length+' gespeicherte Kalender'} von ${esc(myName())} (${miss.map(c=>esc(c.label)).join(', ')})
-    <button class="btn btn-primary" onclick="importMyCals()">Mit einem Tipp übernehmen</button>`;
+  box.innerHTML=`<b>Deine Kalender auch hier nutzen?</b><br>Auf diesem Gerät gespeichert: ${miss.map(c=>esc(c.label)).join(', ')}
+    <button class="btn btn-main btn-wide" onclick="importMyCals()">Übernehmen</button>`;
 }
 async function importMyCals(){
   const name=myName(); if(!name)return;
@@ -1154,7 +1108,7 @@ function startRename(){
     const span=document.createElement('span'); span.id='groupName'; span.textContent=groupName;
     inp.replaceWith(span);
     persistLocal();
-    rememberGroup(groupId,groupName);
+    rememberGroup(groupId,groupName,groupCode);
     await saveMeta();
     renderAll();
   };
@@ -1163,10 +1117,44 @@ function startRename(){
 }
 
 /* ================= slot finding ================= */
-function findSlots(quiet){
+function hatKalender(){ return members.some(m=>(m.calendars||[]).length); }
+function filterText(){
+  const wd=[...document.querySelectorAll('#weekdays input:checked')].map(i=>+i.value), k=wd.slice().sort().join('');
+  const tage=k==='0123456'?'alle Tage':k==='12345'?'Mo bis Fr':k==='06'?'Sa und So':!wd.length?'kein Tag gewählt':WD.filter(x=>wd.includes(x[1])).map(x=>x[0]).join(', ');
+  const u=t=>(t||'').replace(/^0/,'').replace(':00','');
+  document.querySelectorAll('#presets button').forEach(b=>{ const x=PRESETS[b.dataset.p], on=x[0]===$('winStart').value&&x[1]===$('winEnd').value&&x[2]===k; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  $('filterText').textContent=`${u($('winStart').value)} bis ${u($('winEnd').value)} Uhr, ab ${fmtDur(+$('minDur').value||60)}, ${tage}`;
+}
+function refreshSlots(){ if(!groupId)return; $('cardTime').style.display=$('presets').style.display=hatKalender()?'':'none'; try{findSlots();}catch(e){ console.error(e); } }
+function gotoAdd(){ switchMain('crew'); $('cardAdd').scrollIntoView({behavior:'smooth',block:'start'}); }
+// Wer noch keinen Kalender drin hat, wird hier einmal darauf gestoßen
+function renderNudge(){
+  const mm=myMember(), fehlt=groupId&&hatKalender()&&!(mm&&(mm.calendars||[]).length);
+  $('nudge').innerHTML=fehlt?`<div class="nudge"><b>Dein Kalender fehlt noch.</b> Ohne ihn rechnen wir nur mit den anderen.<br><button class="btn btn-main btn-sm" onclick="gotoAdd()">Kalender dazulegen</button></div>`:'';
+}
+let tagSel=null, slotSel=0;      // gewählter Tag (Mitternacht) und Zeit, null = Vorschlag
+function pickDay(t,el){ const alt=tagSel; tagSel=t; slotSel=null; $('bestBox').style.setProperty('--von',(alt!=null&&t<alt)?'-14px':'14px'); refreshSlots(); }
+function pickSlot(i){ slotSel=i; refreshSlots(); }
+const PRESETS={alles:['08:00','23:00','0123456'],abend:['18:00','23:00','0123456'],we:['10:00','23:00','06']};
+function preset(k){
+  const [a,b,w]=PRESETS[k]; $('winStart').value=a; $('winEnd').value=b;
+  document.querySelectorAll('#weekdays input').forEach(i=>i.checked=w.includes(i.value));
+  tagSel=null; slotSel=null; saveSettings(); const t=document.querySelector('.tage'); if(t)t.scrollLeft=0;
+}
+function inTagen(d){ const t=new Date(); t.setHours(0,0,0,0); const x=new Date(d); x.setHours(0,0,0,0); const n=Math.round((x-t)/DAY); return n<=0?'heute':n===1?'morgen':'in '+n+' Tagen'; }
+function tagName(d){ const t=new Date(); t.setHours(0,0,0,0); const x=new Date(d); x.setHours(0,0,0,0); const n=Math.round((x-t)/DAY); return n===0?'Heute':n===1?'Morgen':null; }
+const dateBox=d=>`<div class="date"><span class="wd">${tagName(d)||d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString('de-DE',{month:'short'}).replace('.','')}</span></div>`;
+function findSlots(){
   const res=$('results');
   const ms=allMembers().filter(m=>required[m.id]!==false);
-  if(!ms.length){ res.innerHTML='<div class="empty-res">Noch keine Kalender in der Gruppe.</div>'; return; }
+  const bb=$('bestBox');
+  if(!hatKalender()){
+    bb.innerHTML=`<div class="start">${trio()}
+      <h2>Leg den ersten Kalender dazu</h2><p>Sobald zwei Kalender drin sind, siehst du hier, wann ihr alle Zeit habt.</p>
+      <button class="btn" onclick="gotoAdd()">Kalender dazulegen</button><button class="btn" onclick="loadDemo()">Mit Beispieldaten ausprobieren</button></div>`;
+    res.innerHTML=''; return;
+  }
+  if(!ms.length){ bb.innerHTML=''; res.innerHTML='<p class="leer">Wähl oben mindestens eine Person aus.</p>'; return; }
   const nowMs=Date.now();
   let rs=$('fromDate').value?new Date($('fromDate').value+'T00:00:00'):new Date();
   let re=$('toDate').value?new Date($('toDate').value+'T23:59:59'):new Date(nowMs+56*DAY);
@@ -1182,12 +1170,14 @@ function findSlots(quiet){
     if(ad&&c.incAllDay===false)return; busy.push([s,e]);
   })));
 
-  const days=[]; let best=null;
+  const days=[], grid=[]; let best=null;
   const d=new Date(rs); d.setHours(0,0,0,0);
   while(d<=re){
     if(wds.includes(d.getDay())){
       const ws=new Date(d); ws.setHours(wsH,wsM,0,0);
       const we=new Date(d); we.setHours(weH,weM,0,0);
+      if(we<=ws) we.setDate(we.getDate()+1); // z. B. bis 0 Uhr
+      const tag={date:new Date(d),free:[],ws:ws.getTime(),we:we.getTime()}; grid.push(tag);
       const winS=Math.max(ws.getTime(),rs.getTime(),nowMs), winE=Math.min(we.getTime(),re.getTime());
       if(winE>winS){
         const db2=busy.map(([s,e])=>[Math.max(s,winS),Math.min(e,winE)]).filter(([s,e])=>e>s).sort((a,b)=>a[0]-b[0]);
@@ -1195,41 +1185,46 @@ function findSlots(quiet){
         const free=[]; let cur=winS;
         for(const [s,e] of mg){ if(s-cur>=minDur)free.push([cur,s]); cur=Math.max(cur,e); }
         if(winE-cur>=minDur)free.push([cur,winE]);
-        if(free.length){ days.push({date:new Date(d),free,ws:ws.getTime(),we:we.getTime()});
-          for(const f of free){ if(!best||f[1]-f[0]>best[1]-best[0])best=f; } }
+        if(free.length){ tag.free=free; days.push(tag);
+          }
       }
     }
     d.setDate(d.getDate()+1);
   }
 
+  // Vorschlag: die längste Lücke der nächsten zwei Wochen, sonst die längste überhaupt
+  const alle=days.flatMap(x=>x.free), nah=alle.filter(f=>f[0]<nowMs+14*DAY);
+  for(const f of (nah.length?nah:alle)) if(!best||f[1]-f[0]>best[1]-best[0]) best=f;
+
   const total=days.reduce((a,x)=>a+x.free.length,0);
   if(!total){
-    res.innerHTML=`<div class="empty-res"><div class="big-emoji">🌙</div>Keine gemeinsame Lücke in den nächsten Wochen gefunden.<br><span style="font-size:13px;color:var(--faint)">Zeitfenster erweitern oder Mindestdauer senken.</span></div>`;
-  }else{
-    let html=`<div class="top-pick"><div class="tag">Beste Empfehlung</div>
-      <div class="when">${fmtDay(new Date(best[0]))} · ${fmtT(best[0])}–${fmtT(best[1])} Uhr</div>
-      <div class="dur">${fmtDur(Math.round((best[1]-best[0])/60000))} am Stück – für alle ${ms.length===1?'':ms.length+' '}frei</div>
-      <button class="btn btn-sm" onclick="openSlot(${best[0]},${best[1]})">Als Treffen festlegen</button></div>`;
-    html+=`<div class="sumline"><span class="big">${total}</span><span>gemeinsame Slots · ${ms.length} ${ms.length===1?'Person':'Personen'} · ${days.length} Tage mit Optionen · Tipp auf einen Slot, um ihn festzulegen</span></div>`;
-    const block=day=>{
-      const span=day.we-day.ws, pc=v=>Math.max(0,Math.min(100,(v-day.ws)/span*100));
-      const bars=day.free.map(([s,e])=>`<i style="left:${pc(s)}%;width:${pc(e)-pc(s)}%"></i>`).join('');
-      let h=`<div class="day"><div class="day-head"><span>${fmtDayLong(day.date)}</span><span class="cnt">${day.free.length} Slot${day.free.length>1?'s':''}</span></div>
-        <div class="tl" aria-hidden="true">${bars}</div><div class="tl-scale" aria-hidden="true"><span>${fmtT(day.ws)}</span><span>${fmtT(day.we)}</span></div><div class="slots">`;
-      day.free.forEach(([s,e])=>{
-        h+=`<span class="slot" onclick="openSlot(${s},${e})">${fmtT(s)}–${fmtT(e)}<span class="dur">${fmtDur(Math.round((e-s)/60000))}</span></span>`;
-      });
-      return h+'</div></div>';
-    };
-    days.slice(0,8).forEach(d=>html+=block(d));
-    if(days.length>8){
-      html+=`<div id="moreDays" style="display:none">`;
-      days.slice(8).forEach(d=>html+=block(d));
-      html+=`</div><button class="btn btn-ghost btn-sm" style="margin-top:14px;width:100%" onclick="document.getElementById('moreDays').style.display='block';this.remove()">Weitere ${days.length-8} Tage anzeigen</button>`;
-    }
-    res.innerHTML=html;
+    bb.innerHTML=`<div class="best" style="margin-top:0">${maus("mo","muede schlaf")}<p class="why">In den nächsten Wochen</p><div class="day1">Kein Termin für alle</div><p class="why" style="margin-top:10px">Nimm unten eine kürzere Dauer, mehr Tage oder lass jemanden aus.</p></div>`;
+    res.innerHTML=''; return;
   }
-  if(!quiet) res.scrollIntoView({behavior:'smooth',block:'start'});
+  // Gewählter Tag, sonst der Vorschlag
+  const vor=days.find(x=>x.free.includes(best));
+  let day=tagSel!=null?days.find(x=>x.date.getTime()===tagSel):null; if(!day){ day=vor; if(tagSel!=null){ tagSel=null; slotSel=null; } }
+  let k=slotSel!=null&&day.free[slotSel]?slotSel:day.free.reduce((m,f,i)=>f[1]-f[0]>day.free[m][1]-day.free[m][0]?i:m,0);
+  const sl=day.free[k], dd=day.date;
+  const wer=ms.length===1?'Hier hat '+esc(ms[0].name)+' Zeit':ms.length===2?'Hier könnt ihr beide':'Hier könnt ihr alle '+ms.length;
+  const key=dd.getTime(), neu=bb.dataset.key!==String(key); bb.dataset.key=key;
+  bb.innerHTML=`<div class="best"><div class="gucker">${["pi","mo","blu"].map(w=>maus(w,neu?"hopp":"")).join("")}</div><div class="${neu?'in':''}"><p class="why">${wer}${day===vor?'. Unser Tipp:':''}</p>
+    <div class="day1">${tagName(dd)||dd.toLocaleDateString('de-DE',{weekday:'long'})}, ${dd.toLocaleDateString('de-DE',{day:'numeric',month:'long'}).replace(' ',' ')}</div>
+    <div class="slots">${day.free.map(([s,e],i)=>`<button class="slot ${i===k?'on':''}" aria-pressed="${i===k}" onclick="pickSlot(${i})">${fmtT(s)} bis ${fmtT(e)}</button>`).join('')}</div></div>
+    <button class="btn go" onclick="openSlot(${sl[0]},${sl[1]})">Treffen festlegen</button></div>`;
+  // Wochenblick
+  const pos=document.querySelector('.tage'), sx=pos?pos.scrollLeft:0;
+  const g0=grid[0], span=g0.we-g0.ws, H=3600000, uhr=[g0.ws]; { const d=new Date(g0.ws); d.setMinutes(0,0,0); const st=span>9*H?4:2; for(let i=0;i<24;i++){ d.setHours(d.getHours()+1); const v=d.getTime(); if(v>=g0.we-1.5*H)break; if(d.getHours()%st===0&&v>g0.ws+1.5*H)uhr.push(v); } uhr.push(g0.we); }
+  const fix=new Set(events.map(e=>new Date(e.start).toDateString()));
+  const wochen=grid.map((g,i)=>{
+    const d=g.date, sp=g.we-g.ws, pc=v=>(v-g.ws)/sp*100, frei=g.free.length>0, mon=i>0&&d.getDate()===1, f=fix.has(d.toDateString());
+    const lab=fmtDayLong(d)+(frei?', frei '+g.free.map(([s,e])=>fmtT(s)+' bis '+fmtT(e)).join(' und '):', keine gemeinsame Zeit')+(f?', Treffen steht fest':'');
+    return `<button class="tag ${frei?'':'leer1'} ${key===d.getTime()?'on':''} ${f?'fix':''} ${[0,6].includes(d.getDay())?'we':''} ${mon?'neu':''}" ${frei?`onclick="pickDay(${d.getTime()})"`:'aria-disabled="true"'} aria-label="${lab}" ${key===d.getTime()?'aria-current="date"':''}>
+      <span class="w">${d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</span><span class="d">${mon?"1."+(d.getMonth()+1)+".":d.getDate()}</span><span class="s">${g.free.map(([s,e])=>`<i style="top:${pc(s)}%;height:${pc(e)-pc(s)}%"></i>`).join('')}</span><span class="p"></span></button>`; }).join('');
+  res.innerHTML=`<div class="wochen"><div class="uhr" aria-hidden="true">${uhr.map(v=>`<span style="top:${(v-g0.ws)/span*100}%">${new Date(v).getHours()}</span>`).join('')}</div><div class="tage">${wochen}</div></div>
+    <div class="legende"><span>${ms.length>2?'Alle':ms.length===2?'Beide':esc(ms[0].name)} frei</span>${grid.some(g=>fix.has(g.date.toDateString()))?'<span>Treffen steht fest</span>':''}</div>`;
+  const tl=res.querySelector('.tage'), on=tl.querySelector('.on'); tl.scrollLeft=sx;
+  if(on&&(on.offsetLeft-tl.offsetLeft<sx||on.offsetLeft-tl.offsetLeft+50>sx+tl.clientWidth)&&neu) tl.scrollLeft=on.offsetLeft-tl.offsetLeft-100;
 }
 
 /* ================= helpers ================= */
@@ -1237,16 +1232,16 @@ function calChip(c){
   const name=esc((c.label||'Kalender').replace(/^p\d+-caldav\./,'').slice(0,28));
   if(c.src==='link'&&c.id){
     const age=Date.now()-(c.fetchedAt||0);
-    return `<span class="calchip" title="Aktualisiert sich automatisch">🔄 ${name}${age<3*3600000?'':' · '+relShort(c.fetchedAt)}</span>`;
+    return `<span class="calchip" title="Aktualisiert sich automatisch">${ico('sync')}<span>${name}${age<3*3600000?'':', '+relShort(c.fetchedAt)}</span></span>`;
   }
   const d=c.fetchedAt?new Date(c.fetchedAt).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'}):'';
-  return `<span class="calchip stale" title="Datei – aktualisiert sich nicht. Bitte als Link neu hinzufügen.">⚠︎ ${name}${d?' · Stand '+d:' · veraltet'}</span>`;
+  return `<span class="calchip stale" title="Datei – aktualisiert sich nicht. Bitte als Link neu hinzufügen.">${ico('warn')}<span>${name}, ${d?'Stand '+d:'veraltet'}</span></span>`;
 }
 function relShort(ts){ if(!ts)return 'alt'; const h=Math.round((Date.now()-ts)/3600000); return h<24?'vor '+h+' Std.':'vor '+Math.round(h/24)+' T.'; }
 function fmtDay(d){return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});}
 function fmtDayLong(d){return d.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});}
 function fmtT(ms){return new Date(ms).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}
-function fmtDur(m){if(m<60)return m+' Min';const h=Math.floor(m/60),r=m%60;return r?h+' h '+r+' Min':h+' h';}
+function fmtDur(m){if(m<60)return m+' Min.';const h=Math.floor(m/60),r=m%60;return h+(r?':'+String(r).padStart(2,'0'):'')+' Std.';}
 function relTime(ts){ if(!ts)return 'gerade eben';
   const diff=Date.now()-ts;
   if(diff<3600000)return 'gerade aktualisiert';
@@ -1272,17 +1267,17 @@ function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('sho
 
 /* ================= tour ================= */
 const TOUR=[
- {t:'Willkommen',h:'So funktioniert die Friends-App',p:'Jede Person legt ihren Kalender dazu. Die App zeigt, wann alle gleichzeitig frei sind. Termindetails bleiben privat.',el:null},
- {t:'Schritt 1 von 5',h:'Freunde einladen',p:'Ganz oben: „Gruppen-Link teilen“ drücken und in euren Chat schicken. Wer den Link öffnet, ist direkt in der Gruppe – kein Login.',el:'shareBar'},
- {t:'Schritt 2 von 5',h:'Kalender dazulegen',p:'Namen eintragen, Kalender-Link einfügen, „Hinzufügen“. Woher du den Link bekommst, zeigt dir die Anleitung Schritt für Schritt.',el:'cardAdd',btn:'Anleitung ansehen'},
- {t:'Schritt 3 von 5',h:'Nur die Zeit zählt',p:'Kein Datum nötig – gesucht wird ab heute. Stell nur ein, von wann bis wann ihr könnt und wie lang es mindestens sein soll.',el:'cardTime'},
- {t:'Schritt 4 von 5',h:'Slot finden',p:'Ein Klick – der beste gemeinsame Slot steht oben. Jeden Slot antippen kopiert ihn fertig für den Gruppenchat.',el:'ctaBtn'},
- {t:'Schritt 5 von 5',h:'Mehr als Termine',p:'Oben die Tabs: Wanna-dos sammeln, über Termine abstimmen und Kosten teilen – alles gemeinsam und live.',el:'mainTabs'}
+ {w:'mo',t:'Hi, ich bin Mo',h:'Alle Kalender, eine Antwort',p:'Jeder legt seinen Kalender dazu. Die App zeigt euch, wann alle gleichzeitig frei sind.',el:null,tab:'plan'},
+ {w:'pi',t:'Pi erklärt, 1 von 4',h:'Kalender dazulegen',p:'Name rein, Kalender-Link rein, fertig. Die anderen sehen nur, wann du belegt bist.',el:'cardAdd',tab:'crew',btn:'Wo finde ich den Link?'},
+ {w:'blu',t:'Blu erklärt, 2 von 4',h:'Freunde einladen',p:'Schick den Link in euren Chat. Wer ihn öffnet, ist direkt dabei.',el:'shareBar',tab:'crew'},
+ {w:'mo',t:'Mo erklärt, 3 von 4',h:'Termin finden',p:'Jede Säule ist ein Tag. Gelb heißt: Da können alle. Tipp drauf und leg euer Treffen fest.',el:'slotSec',tab:'plan'},
+ {w:'pi',t:'Pi erklärt, 4 von 4',h:'Und der Rest',p:'Ideen sammeln, abstimmen und Kosten teilen geht hier auch.',el:'mainTabs',tab:'plan'}
 ];
 let tourIdx=0;
 function startTour(){tourIdx=0;showTour();}
 function showTour(){
-  const s=TOUR[tourIdx], t=$('tour'); t.style.display='block';
+  const s=TOUR[tourIdx], t=$('tour'); switchMain(s.tab); t.style.display='block';
+  $('tMaus').innerHTML='<div class="t-maus">'+maus(s.w,'redet')+'</div>'; setTimeout(()=>{ const m=document.querySelector('.t-maus .maus'); if(m)m.classList.remove('redet'); },1500);
   $('tStep').textContent=s.t; $('tTitle').textContent=s.h; $('tBody').textContent=s.p;
   const ex=$('tExtra');
   if(s.btn){ex.style.display='inline-flex';ex.textContent=s.btn;}else ex.style.display='none';
@@ -1290,8 +1285,8 @@ function showTour(){
   $('tPrev').style.visibility=tourIdx?'visible':'hidden';
   $('tNext').textContent=tourIdx===TOUR.length-1?'Los geht’s':'Weiter';
   document.querySelectorAll('.spot').forEach(e=>e.classList.remove('spot'));
-  if(s.el){const el=$(s.el); if(el){el.classList.add('spot');
-    const y=window.scrollY+el.getBoundingClientRect().top-80;
+  if(s.el&&s.el!=='mainTabs'){const el=$(s.el); if(el){el.classList.add('spot');
+    const y=window.scrollY+el.getBoundingClientRect().top-20;
     window.scrollTo({top:Math.max(0,y),behavior:'smooth'});}}
   else window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -1308,43 +1303,42 @@ const GUIDES={
   'Beim gewünschten Kalender auf das ⓘ tippen.',
   '„Öffentlicher Kalender“ einschalten.',
   '„Link teilen …“ → „Kopieren“.',
-  'Den kopierten webcal-Link oben einfügen. Fertig.'],
-  note:'Klappt nur mit iCloud-Kalendern. Ein Kalender „Auf meinem iPhone“ hat keine Teilen-Option – Termine dafür erst in einen iCloud-Kalender legen.'},
+  'Den kopierten Link in der App einfügen. Fertig.'],
+  note:'Klappt nur mit iCloud-Kalendern. Ein Kalender „Auf meinem iPhone“ hat keine Teilen-Option. Leg Termine dafür erst in einen iCloud-Kalender.'},
  mac:{steps:[
   'Auf iCloud.com einloggen → Kalender öffnen.',
   'Mauszeiger über deinen Kalender → auf das Funk-/Teilen-Symbol klicken.',
   '„Öffentlicher Kalender“ aktivieren.',
   'Den angezeigten Link (beginnt mit webcal://) kopieren.',
-  'Oben einfügen. Fertig.'],
-  note:'Alternativ in der Kalender-App auf dem Mac: Kalender → Ablage → Exportieren, dann die Datei über „Link klappt nicht?“ hochladen.'},
+  'In der App einfügen. Fertig.'],
+  note:'Alternativ in der Kalender-App auf dem Mac: Kalender → Ablage → Exportieren, dann die Datei in der App hochladen.'},
  supershift:{steps:[
   'In den Supershift-Einstellungen die Kalender-Synchronisation einschalten.',
   'Deine Schichten erscheinen dann als eigener Kalender in der Kalender-App bzw. in iCloud.',
   'Diesen iCloud-Kalender teilen (Tab „iPhone“ oder „Mac“) und den Link kopieren.'],
-  note:'Supershift hat keinen eigenen Link – der Weg führt immer über den iCloud-Kalender.'},
+  note:'Supershift hat keinen eigenen Link. Der Weg führt immer über den iCloud-Kalender.'},
  google:{steps:[
   'Google Kalender am Rechner öffnen → Zahnrad → Einstellungen.',
   'Links deinen Kalender wählen → „Kalender einbinden“.',
   '„Geheime Adresse im iCal-Format“ kopieren.',
-  'Oben einfügen. Fertig.'],
-  note:'Die geheime Adresse nicht öffentlich weitergeben – sie zeigt deinen kompletten Kalender.'}
+  'In der App einfügen. Fertig.'],
+  note:'Die geheime Adresse nicht öffentlich weitergeben. Sie zeigt deinen kompletten Kalender.'}
 };
 let gTab='iphone';
-function openGuide(){ $('guide').style.display='flex'; setGuideTab(gTab); }
+function openGuide(){ $('toast').classList.remove('show'); $('guide').style.display='flex'; setGuideTab(gTab); }
 function closeGuide(){ $('guide').style.display='none'; }
 function setGuideTab(k){ gTab=k;
-  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  document.querySelectorAll('#guideSeg button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
   const g=GUIDES[k];
-  $('guideBody').innerHTML=(g.tag?`<div style="margin-bottom:8px"><span class="gtag">${g.tag}</span></div>`:'')
-    +'<ol class="gsteps">'+g.steps.map((s,i)=>`<li><span class="gn">${i+1}</span><span>${s}</span></li>`).join('')+'</ol>'
-    +(g.note?`<div class="gnote">${g.note}</div>`:'');
+  $('guideBody').innerHTML='<ol class="gsteps">'+g.steps.map((s,i)=>`<li><span class="gn">${i+1}</span><span>${s}</span></li>`).join('')+'</ol>'
+    +(g.note?sagt('blu',g.note):'');
 }
 
 /* ================= Gruppen-Link teilen ================= */
 function shareRound(){
   const url=groupLink(groupId,groupCode);
   const txt='Komm in unsere Gruppe auf der Friends-App: '+url;
-  const done=()=>toast('Gruppen-Link kopiert – ab in den Gruppenchat!');
+  const done=()=>toast('Link kopiert. Ab damit in den Chat!');
   if(navigator.share){ navigator.share({title:'Friends-App – '+groupName,text:'Komm in unsere Gruppe: '+groupName,url}).catch(()=>{}); return; }
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(url).then(done).catch(()=>fallbackCopy(url,done));
   else fallbackCopy(url,done);
@@ -1357,9 +1351,9 @@ function copyText(t,msg){
 function renderShareCodes(){
   const el=$('shareCodes'); if(!el||!groupId)return;
   el.innerHTML=
-    `<div class="cc"><b>ID</b><code>${esc(groupId)}</code><button onclick="copyText('${esc(groupId)}','ID kopiert')">kopieren</button></div>`+
-    (groupCode?`<div class="cc"><b>Code</b><code>${esc(groupCode)}</code><button onclick="copyText('${esc(groupCode)}','Code kopiert')">kopieren</button></div>`:'')+
-    `<div class="cc"><b>Link</b><code>${esc(groupLink(groupId,groupCode))}</code><button onclick="copyText('${esc(groupLink(groupId,groupCode))}','Link kopiert')">kopieren</button></div>`;
+    `<div class="cc"><b>ID</b><code>${esc(groupId)}</code><button onclick="copyText('${esc(groupId)}','ID kopiert')">Kopieren</button></div>`+
+    (groupCode?`<div class="cc"><b>Code</b><code>${esc(groupCode)}</code><button onclick="copyText('${esc(groupCode)}','Code kopiert')">Kopieren</button></div>`:'')+
+    `<div class="cc"><b>Link</b><code>${esc(groupLink(groupId,groupCode))}</code><button onclick="copyText('${esc(groupLink(groupId,groupCode))}','Link kopiert')">Kopieren</button></div>`;
 }
 
 /* ================= Tab-Umschaltung ================= */
@@ -1367,7 +1361,7 @@ function switchMain(tab){
   document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.tabpane').forEach(p=>p.style.display=(p.id==='pane-'+tab)?'':'none');
   // auf dem Handy: neuen Bereich von oben zeigen
-  if(window.innerWidth<=600){ const pane=$('pane-'+tab); if(pane&&pane.getBoundingClientRect().top<0) pane.scrollIntoView({block:'start'}); }
+  window.scrollTo(0,0);
 }
 
 /* ================= Wanna-dos ================= */
@@ -1400,33 +1394,41 @@ function planWanna(id){
   plannedTitle=w.text;
   switchMain('plan');
   window.scrollTo({top:0,behavior:'smooth'});
-  toast('Findet einen Termin für: '+w.text);
+  toast('Such eine Zeit aus für: '+w.text);
 }
 function renderWanna(){
   const el=$('wannaList'); if(!el)return;
+  const lk=$('losKnopf'); lk.style.display=wannados.filter(w=>!w.done).length>1?'':'none'; if(!lk.firstChild) lk.innerHTML='<span class="drei">'+['pi','mo','blu'].map(w=>maus(w)).join('')+'</span><span class="t">Lass die drei entscheiden</span>';
   const sorted=wannados.slice().sort((a,b)=>(b.likes?b.likes.length:0)-(a.likes?a.likes.length:0)||(a.at||0)-(b.at||0));
-  if(!sorted.length){ el.innerHTML='<li class="empty-members" style="font-style:italic">Noch keine Ideen – wirf die erste rein.</li>'; return; }
+  if(!sorted.length){ el.innerHTML='<li>'+sagt('mo','Noch nichts da. Wirf die erste Idee rein! Ich wär ja für Pizza.')+'</li>'; return; }
   el.innerHTML=sorted.map(w=>{
     const likes=w.likes||[]; const liked=likes.indexOf(myId)>=0;
-    return `<li class="wanna-item ${w.done?'done':''}">
-      <span class="wt" onclick="toggleWannaDone('${w.id}')" title="Als erledigt markieren" style="cursor:pointer">${esc(w.text)}</span>
-      <button class="wplan" onclick="planWanna('${w.id}')">Termin finden</button>
-      <button class="like ${liked?'on':''}" onclick="toggleLike('${w.id}')">❤ ${likes.length||''}</button>
-      <button class="x" onclick="removeWanna('${w.id}')">×</button>
+    return `<li class="idea ${w.done?'done':''}">
+      <div style="flex:1;min-width:0"><button class="wt" onclick="toggleWannaDone('${w.id}')" title="Als erledigt markieren">${esc(w.text)}</button>
+      ${w.done?'':`<br><button class="plan" onclick="planWanna('${w.id}')">Termin finden</button>`}</div>
+      <button class="like ${liked?'on':''}" aria-pressed="${liked}" aria-label="Gefällt mir" onclick="toggleLike('${w.id}')">${ico('heart')}${likes.length||''}</button>
+      <button class="x" aria-label="Idee löschen" onclick="removeWanna('${w.id}')">${ico('x')}</button>
     </li>`;}).join('');
 }
 
 /* ================= Umfragen ================= */
+function pollForm(open){
+  $('pollForm').style.display=open?'':'none'; $('pollNewBtn').style.display=open?'none':'';
+  $('pollTitle').value=''; $('pollOptFields').innerHTML=''; if(open){ optFeld(); optFeld(); optFeld(); $('pollTitle').focus(); }
+}
+// Ist das letzte Feld gefüllt, kommt automatisch ein neues dazu
+function optFeld(){
+  const box=$('pollOptFields'), i=document.createElement('input'); i.type='text'; i.placeholder='Option '+(box.children.length+1); i.setAttribute('aria-label',i.placeholder);
+  i.oninput=()=>{ if(i===box.lastElementChild&&i.value) optFeld(); }; box.appendChild(i);
+}
 async function createPoll(){
   const title=$('pollTitle').value.trim();
-  const optsRaw=$('pollOpts').value.trim();
-  if(!title||!optsRaw){ toast('Titel und Optionen eintragen'); return; }
-  const options=optsRaw.split(',').map(s=>s.trim()).filter(Boolean).map(t=>({id:uuid(),text:t,votes:[]}));
-  if(options.length<2){ toast('Mindestens zwei Optionen, mit Komma getrennt'); return; }
+  const options=[...$('pollOptFields').children].map(i=>i.value.trim()).filter(Boolean).map(t=>({id:uuid(),text:t,votes:[]}));
+  if(!title){ toast('Worum geht\'s? Trag oben etwas ein.'); $('pollTitle').focus(); return; }
+  if(options.length<2){ toast('Trag mindestens zwei Optionen ein'); return; }
   await loadGroup(false);
   polls.unshift({id:uuid(),title,options,at:Date.now()});
-  $('pollTitle').value='';$('pollOpts').value='';
-  $('pollForm').style.display='none'; $('pollNewBtn').style.display='inline-flex';
+  pollForm(false);
   renderPolls(); await savePolls();
 }
 async function votePoll(pollId,optId){
@@ -1447,19 +1449,12 @@ async function removePoll(id){
 }
 function renderPolls(){
   const el=$('pollList'); if(!el)return;
-  if(!polls.length){ el.innerHTML='<p class="empty-members" style="font-style:italic">Noch keine Umfrage. Leg eine an, um abzustimmen.</p>'; return; }
+  if(!polls.length){ el.innerHTML=sagt('pi','Ihr könnt euch nicht einigen? Lasst abstimmen, ich zähl mit.'); return; }
   el.innerHTML=polls.map(p=>{
-    const max=Math.max(0,...p.options.map(o=>(o.votes||[]).length));
-    const best=p.options.filter(o=>(o.votes||[]).length===max && max>0);
-    return `<div class="poll">
-      <div style="display:flex;align-items:start;gap:8px"><h4 style="flex:1">${esc(p.title)}</h4>${pendingPoll===p.id?`<button class="x confirm" onclick="removePoll('${p.id}')">Löschen?</button>`:`<button class="x" onclick="removePoll('${p.id}')">×</button>`}</div>
-      ${p.options.map(o=>{const v=o.votes||[];const mine=v.indexOf(myId)>=0;
-        return `<div class="poll-opt">
-          <button class="vote ${mine?'on':''}" onclick="votePoll('${p.id}','${o.id}')">${mine?'✓':'○'}</button>
-          <span class="ptxt">${esc(o.text)}</span>
-          <span class="vcount">${v.length} Stimme${v.length===1?'':'n'}</span>
-        </div>`;}).join('')}
-      ${best.length?`<div class="poll-best">Vorne: ${best.map(o=>esc(o.text)).join(', ')}</div>`:''}
+    const alle=new Set(p.options.flatMap(o=>o.votes||[])).size;
+    return `<div class="poll"><div class="ph"><h3>${esc(p.title)}</h3>${pendingPoll===p.id?`<button class="x confirm" onclick="removePoll('${p.id}')">Löschen?</button>`:`<button class="x" aria-label="Umfrage löschen" onclick="removePoll('${p.id}')">${ico('x')}</button>`}</div>
+      ${p.options.map(o=>{const v=o.votes||[], mine=v.includes(myId);
+        return `<button class="opt ${mine?'on':''}" aria-pressed="${mine}" onclick="votePoll('${p.id}','${o.id}')"><span class="fill" style="position:absolute;width:${alle?v.length/alle*100:0}%"></span><span class="tick">${ico('ok')}</span><span class="txt">${esc(o.text)}</span><span class="n" aria-label="${v.length} Stimmen">${v.length}</span></button>`;}).join('')}
     </div>`;}).join('');
 }
 
@@ -1467,10 +1462,10 @@ function renderPolls(){
 let curSlot=null;
 const hm=ms=>{const d=new Date(ms);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
 function openSlot(s,e){
-  curSlot=[s,e];
+  curSlot=[s,e]; $('toast').classList.remove('show');
   // Lange Lücken auf 2 Std. vorbelegen – anpassbar
   const end=Math.min(e,s+2*3600000);
-  $('slotWhen').textContent=fmtDayLong(new Date(s))+' · frei '+fmtT(s)+'–'+fmtT(e)+' Uhr';
+  $('slotDay').textContent=fmtDayLong(new Date(s)); $('slotWhen').textContent='Alle frei von '+fmtT(s)+' bis '+fmtT(e)+' Uhr';
   $('slotTitle').value=plannedTitle||''; $('slotFrom').value=hm(s); $('slotTo').value=hm(end);
   $('slotSheet').style.display='flex';
   setTimeout(()=>$('slotTitle').focus(),50);
@@ -1489,10 +1484,10 @@ async function fixSlot(){
   const title=$('slotTitle').value.trim(); if(!title){ $('slotTitle').focus(); toast('Kurz eintragen, was ihr macht'); return; }
   const [s,e]=slotTimes();
   await loadGroup(false);
-  events.push({id:uuid(),title,start:s,end:e,by:myName(),at:Date.now()});
+  const ev={id:uuid(),title,start:s,end:e,by:myName(),at:Date.now()}; if(myName()) ev.rsvp={[myId]:{n:myName(),v:1}};
+  events.push(ev);
   plannedTitle=''; closeSlot(); renderEvents(); await saveKey('events',events);
-  toast('Treffen festgelegt – alle sehen es jetzt');
-  $('eventsCard').scrollIntoView({behavior:'smooth',block:'start'});
+  window.scrollTo(0,0); feiern(ev);
 }
 function slotToCal(){
   if(!curSlot)return;
@@ -1511,11 +1506,12 @@ function renderEvents(){
   const now=Date.now();
   const up=events.filter(x=>x.end>now).sort((a,b)=>a.start-b.start);
   card.style.display=up.length?'':'none';
-  el.innerHTML=up.map(ev=>`<div class="ev">
-    <div class="grow"><div class="t">${esc(ev.title)}</div><div class="when">${fmtDayLong(new Date(ev.start))} · ${fmtT(ev.start)}–${fmtT(ev.end)} Uhr${ev.by?' · von '+esc(ev.by):''}</div></div>
-    <button class="cal" onclick="calEvent('${ev.id}')">📅 Eintragen</button>
-    ${pendingEv===ev.id?`<button class="x confirm" onclick="removeEvent('${ev.id}')">Löschen?</button>`:`<button class="x" onclick="removeEvent('${ev.id}')">×</button>`}
-  </div>`).join('');
+  el.innerHTML=up.map(ev=>`<li><div class="ev">${dateBox(new Date(ev.start))}
+    <div class="grow"><div class="t">${esc(ev.title)}</div><div class="when">${fmtT(ev.start)} bis ${fmtT(ev.end)}, ${inTagen(ev.start)}</div></div>
+    <button class="btn btn-soft btn-sm" aria-label="In meinen Kalender eintragen" onclick="calEvent('${ev.id}')">${ico('cal')}<span>Eintragen</span></button>
+    ${pendingEv===ev.id?`<button class="x confirm" onclick="removeEvent('${ev.id}')">Löschen?</button>`:`<button class="x" aria-label="Treffen löschen" onclick="removeEvent('${ev.id}')">${ico('x')}</button>`}</div>
+    ${zusagen(ev)}
+  </li>`).join('');
 }
 
 /* ================= App-Installation + Push ================= */
@@ -1526,12 +1522,12 @@ if('serviceWorker' in navigator && location.protocol==='https:') navigator.servi
 const pushOn=()=>{ try{return !!groupId&&localStorage.getItem('fs2.push.'+groupId)==='1';}catch(e){return false;} };
 function renderPush(){
   const el=$('pushRow'); if(!el)return;
-  if(isIOS&&!isStandalone){ el.innerHTML='📲 <b>Als App aufs iPhone:</b> in Safari unten auf Teilen ⬆︎ → „Zum Home-Bildschirm". Danach gehen auch Mitteilungen.'; return; }
-  if(!pushSupported()){ el.innerHTML='🔕 Mitteilungen gehen in diesem Browser leider nicht.'; return; }
-  if(Notification.permission==='denied'){ el.innerHTML='🔕 Mitteilungen sind blockiert – in den Geräte-Einstellungen für diese App erlauben.'; return; }
+  if(isIOS&&!isStandalone){ el.innerHTML='Leg die App erst auf deinen Home-Bildschirm: in Safari auf Teilen, dann „Zum Home-Bildschirm“. Danach kannst du hier Mitteilungen einschalten.'; return; }
+  if(!pushSupported()){ el.innerHTML='Mitteilungen gehen in diesem Browser nicht.'; return; }
+  if(Notification.permission==='denied'){ el.innerHTML='Mitteilungen sind blockiert. Erlaub sie in den Einstellungen deines Geräts für diese App.'; return; }
   el.innerHTML=pushOn()
-    ? '🔔 Mitteilungen sind an. <button onclick="disablePush()">Ausschalten</button>'
-    : '<button onclick="enablePush()">🔔 Mitteilungen einschalten</button> bei neuen Treffen, Umfragen, Wanna-dos &amp; Kosten';
+    ? '<p>Sind an. Du bekommst Bescheid, wenn es etwas Neues gibt.</p><button class="btn btn-soft btn-sm" style="margin-top:10px" onclick="disablePush()">Ausschalten</button>'
+    : '<p>Bescheid bekommen bei neuen Treffen, Umfragen, Ideen und Kosten.</p><button class="btn btn-soft btn-sm" style="margin-top:10px" onclick="enablePush()">Einschalten</button>';
 }
 function b64uBytes(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4)s+='='; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
 async function enablePush(){
@@ -1544,7 +1540,7 @@ async function enablePush(){
     if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uBytes(key)});
     const r=await fetch(API+'/push/'+groupId,{method:'PUT',headers:codeHeaders({'Content-Type':'application/json'}),body:JSON.stringify({member:myId,sub:sub.toJSON()})});
     if(!r.ok) throw new Error(r.status);
-    localStorage.setItem('fs2.push.'+groupId,'1'); renderPush(); toast('Mitteilungen sind an 🔔');
+    localStorage.setItem('fs2.push.'+groupId,'1'); renderPush(); toast('Mitteilungen sind an');
   }catch(e){ toast('Mitteilungen ließen sich nicht einschalten'); }
 }
 async function disablePush(){
@@ -1568,13 +1564,14 @@ async function removeExpense(id){
   await loadGroup(false);
   expenses=expenses.filter(x=>x.id!==id); renderExpenses(); await saveExpenses();
 }
+const euro=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 function renderExpenses(){
   const el=$('expList'); if(!el)return;
-  if(!expenses.length){ el.innerHTML='<li class="empty-members" style="font-style:italic">Noch keine Ausgaben eingetragen.</li>'; $('settleBox').innerHTML=''; return; }
-  el.innerHTML=expenses.map(e=>`<li class="exp-item">
-    <span style="flex:1"><b>${esc(e.who)}</b> · ${esc(e.what)}</span>
-    <span class="exp-amt">${e.amount.toFixed(2).replace('.',',')} €</span>
-    <button class="x" onclick="removeExpense('${e.id}')">×</button>
+  if(!expenses.length){ el.innerHTML='<li>'+sagt('blu','Trag ein, wer was bezahlt hat. Ich rechne aus, wer wem was schuldet.')+'</li>'; $('settleBox').innerHTML=''; return; }
+  el.innerHTML=expenses.slice().reverse().map(e=>`<li class="exp">
+    <div class="grow"><b>${esc(e.what)}</b><span>${esc(e.who)}</span></div>
+    <span class="amt">${euro(e.amount)}</span>
+    <button class="x" aria-label="Ausgabe löschen" onclick="removeExpense('${e.id}')">${ico('x')}</button>
   </li>`).join('');
   renderSettlement();
 }
@@ -1582,7 +1579,7 @@ function renderSettlement(){
   const box=$('settleBox'); if(!box)return;
   // Teilnehmer = alle, die gezahlt haben
   const people=[...new Set(expenses.map(e=>e.who))];
-  if(people.length<2){ box.innerHTML='<div class="settle"><h4>Aufteilung</h4><div class="settle-row">Erst wenn mindestens zwei Personen etwas ausgelegt haben, rechne ich aus, wer wem was schuldet.</div></div>'; return; }
+  if(people.length<2){ box.innerHTML='<p class="note">Sobald zwei Leute etwas ausgelegt haben, steht hier, wer wem was schuldet.</p>'; return; }
   const total=expenses.reduce((a,e)=>a+e.amount,0);
   const share=total/people.length;
   // Saldo pro Person
@@ -1603,11 +1600,115 @@ function renderSettlement(){
     if(Math.abs(P[i].v)<0.01)i++;
     if(Math.abs(G[j].v)<0.01)j++;
   }
-  box.innerHTML=`<div class="settle">
-    <h4>Aufteilung · gesamt ${total.toFixed(2).replace('.',',')} € · ${share.toFixed(2).replace('.',',')} € pro Person</h4>
-    ${tx.length?tx.map(t=>`<div class="settle-row"><b>${esc(t.from)}</b> → <b>${esc(t.to)}</b>: ${t.amt.toFixed(2).replace('.',',')} €</div>`).join(''):'<div class="settle-row">Alles ausgeglichen 🎉</div>'}
-  </div>`;
+  box.innerHTML=`<div class="settle sec"><h2>${tx.length?'So seid ihr quitt':'Ihr seid quitt'}</h2>
+    <p class="lead">Zusammen ${euro(total)}, pro Person ${euro(share)}. Gerechnet auf alle, die etwas ausgelegt haben.</p>
+    ${tx.map(t=>`<div class="row"><span><b>${esc(t.from)}</b> gibt <b>${esc(t.to)}</b></span><span class="amt">${euro(t.amt)}</span></div>`).join('')}</div>`;
 }
+
+/* ================= Mo, Pi und Blu ================= */
+const MAUS={mo:['Mo','#ff7a59'],pi:['Pi','var(--pi)'],blu:['Blu','#6c9bff']};
+const SPRUECHE={
+  mo:['Ich hab Zeit. Immer.','Pizza? Ich bin dabei.','Nicht so doll drücken!','Von hier oben seh ich alles.'],
+  pi:['Abends kann ich am besten.','Vor zehn geht bei mir nichts.','Psst, ich denke.','Ich hab das im Kalender. Glaub ich.'],
+  blu:['Wer bringt Chips mit?','Ich komm fünf Minuten später.','Rechnen kann ich. Kochen nicht.','Hihi, das kitzelt.']
+};
+function maus(w,cls){ return `<span class="maus ${cls||''}" data-w="${w}" aria-hidden="true"><svg viewBox="0 0 100 112"><path d="M4 114V50a46 46 0 0 1 92 0v64z" fill="${MAUS[w][1]}"/>
+  <g class="augen"><circle cx="35" cy="46" r="12.500" fill="#fff"/><circle cx="65" cy="46" r="12.500" fill="#fff"/><g class="pup"><circle cx="35" cy="46" r="7" fill="#1d102b"/><circle cx="65" cy="46" r="7" fill="#1d102b"/></g></g>
+  <g class="zu" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M24 46q11 9 22 0M54 46q11 9 22 0"/></g><ellipse class="mund" cx="50" cy="72" rx="8" ry="6.500" fill="#1d102b"/></svg></span>`; }
+function trio(cls){ return `<div class="trio ${cls||''}">${['pi','mo','blu'].map(w=>`<button type="button" aria-label="${MAUS[w][0]} antippen" onclick="stups(this,'${w}')">${maus(w)}</button>`).join('')}</div>`; }
+function sagt(w,txt,cls){ return `<div class="sagt ${cls||''}">${maus(w)}<p class="blase">${txt}</p></div>`; }
+function stups(el,w){
+  const m=el.querySelector('.maus'); m.classList.remove('hopp'); void m.offsetWidth; m.classList.add('hopp','redet'); setTimeout(()=>m.classList.remove('redet'),1200);
+  const l=SPRUECHE[w]; toast(MAUS[w][0]+': '+l[Math.floor(Math.random()*l.length)]); brumm();
+}
+const brumm=()=>{ try{ navigator.vibrate&&navigator.vibrate(12); }catch(e){} };
+const ruhig=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Die Augen folgen Finger, Maus und dem Feld, in das man gerade tippt
+let blickT=0;
+function blick(x,y){
+  if(blickT)return; blickT=requestAnimationFrame(()=>{ blickT=0;
+    document.querySelectorAll('.maus').forEach(m=>{ const r=m.getBoundingClientRect(); if(!r.width)return;
+      const dx=x-r.left-r.width/2, dy=y-r.top-r.height*.4, d=Math.hypot(dx,dy)||1, k=5*Math.min(1,d/60);
+      m.style.setProperty('--px',dx/d*k+'px'); m.style.setProperty('--py',dy/d*k+'px'); }); });
+}
+addEventListener('pointermove',e=>blick(e.clientX,e.clientY),{passive:true});
+addEventListener('pointerdown',e=>blick(e.clientX,e.clientY),{passive:true});
+document.addEventListener('focusin',e=>{ const t=e.target;
+  document.body.classList.toggle('weggucken',['joinCode','newGroupCode','codeInput'].includes(t.id)); // Beim Code gucken sie höflich weg
+  if(t.matches('input,select')){ const r=t.getBoundingClientRect(); blick(r.left+Math.min(r.width,40+(t.value||'').length*9),r.top+r.height/2); } });
+document.addEventListener('focusout',()=>document.body.classList.remove('weggucken'));
+document.addEventListener('input',e=>{ const t=e.target; if(t.matches('input[type=text],input[type=url]')){ const r=t.getBoundingClientRect(); blick(r.left+Math.min(r.width,20+t.value.length*9),r.top+r.height/2); } });
+function konfetti(){
+  if(ruhig())return;
+  const c=document.createElement('canvas'), f=Math.min(2,devicePixelRatio||1), W=innerWidth, H=innerHeight; c.className='konfetti'; c.width=W*f; c.height=H*f; document.body.appendChild(c);
+  const x=c.getContext('2d'); x.scale(f,f); const F=['#ff7a59','#ffcb2e','#6c9bff','#2cc4a4','#ff8cc0'];
+  const T=[...Array(90)].map((_,i)=>({x:W/2+(Math.random()-.5)*80,y:H*.55,vx:(Math.random()-.5)*W*1.5,vy:-H*(.5+Math.random()*.75),r:5+Math.random()*5,a:Math.random()*6,w:(Math.random()-.5)*14,c:F[i%5],o:i%3===0}));
+  const t0=performance.now(); let l=t0;
+  (function los(t){ const d=Math.min(.04,Math.max(0,(t-l)/1000)); l=t; x.clearRect(0,0,W,H);
+    for(const p of T){ p.vy+=H*1.7*d; p.vx*=1-1.3*d; p.x+=p.vx*d; p.y+=p.vy*d; p.a+=p.w*d; x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle=p.c; if(p.o){ x.beginPath(); x.arc(0,0,p.r*.7,0,7); x.fill(); } else x.fillRect(-p.r,-p.r/2,p.r*2,p.r); x.restore(); }
+    if(t-t0<2600) requestAnimationFrame(los); else c.remove(); })(t0);
+}
+function sheetAuf(html,label){ $('toast').classList.remove('show'); $('mausInhalt').innerHTML=html; $('mausSheet').firstElementChild.setAttribute('aria-label',label); $('mausSheet').style.display='flex'; }
+function sheetZu(){ clearTimeout(losT); $('mausSheet').style.display='none'; }
+
+/* ---------- Die drei entscheiden ---------- */
+let losT=null;
+function losen(){
+  const offen=wannados.filter(w=>!w.done); if(offen.length<2)return;
+  // Jedes Herz ist ein Los mehr
+  const topf=offen.flatMap(w=>Array(1+(w.likes||[]).length).fill(w)), sieg=topf[Math.floor(Math.random()*topf.length)];
+  sheetAuf(`${trio('buehne')}<h2 class="los" id="losText" aria-live="polite">Hm…</h2><p class="lead mitte" id="losSub">Mehr Herzen, mehr Chancen.</p><div class="stack" id="losBtn" style="visibility:hidden">
+    <button class="btn btn-main" onclick="sheetZu();planWanna('${sieg.id}')">Termin dafür finden</button><button class="btn btn-text" onclick="losen()">Nochmal</button></div>`,'Zufällige Idee');
+  const ms=document.querySelectorAll('#mausInhalt .maus'), txt=$('losText'); txt.setAttribute('aria-live','off'); let i=0;
+  const n=ruhig()?0:17;
+  (function dreh(){
+    if(i>=n){ txt.setAttribute('aria-live','polite'); txt.textContent=sieg.text; txt.classList.add('fertig'); $('losSub').textContent='Die drei haben entschieden.'; $('losBtn').style.visibility=''; ms.forEach(m=>m.classList.add('jubel')); konfetti(); brumm(); return; }
+    txt.textContent=offen[i%offen.length].text; const m=ms[i%3]; m.classList.remove('hopp'); void m.offsetWidth; m.classList.add('hopp');
+    i++; losT=setTimeout(dreh,60+i*i*1.1);
+  })();
+}
+
+/* ---------- Treffen: feiern, teilen, zusagen ---------- */
+function feiern(ev){
+  sheetAuf(`${trio('buehne')}<h2 class="los fertig">Steht fest!</h2><p class="lead mitte"><b>${esc(ev.title)}</b><br>${fmtDayLong(new Date(ev.start))}, ${fmtT(ev.start)} bis ${fmtT(ev.end)} Uhr</p>
+    <div class="stack"><button class="btn btn-main" onclick="shareEvent('${ev.id}')">${ico('share')}In den Chat schicken</button><button class="btn btn-soft" onclick="calEvent('${ev.id}')">In meinen Kalender</button><button class="btn btn-text" onclick="sheetZu()">Fertig</button></div>`,'Treffen steht fest');
+  document.querySelectorAll('#mausInhalt .maus').forEach(m=>m.classList.add('jubel')); konfetti(); brumm();
+}
+function shareEvent(id){
+  const ev=events.find(x=>x.id===id); if(!ev)return;
+  const url=groupLink(groupId,groupCode), text=`${ev.title}: ${fmtDayLong(new Date(ev.start))}, ${fmtT(ev.start)} bis ${fmtT(ev.end)} Uhr. Bist du dabei?`;
+  if(navigator.share) navigator.share({text,url}).catch(()=>{}); else copyText(text+' '+url,'Kopiert. Ab damit in den Chat!');
+}
+function werBinIch(){
+  let n=myName(); if(n)return n;
+  n=(prompt('Wie heißt du?')||'').trim().slice(0,40); if(!n)return '';
+  try{localStorage.setItem('fs2.name',n);}catch(e){} $('personName').value=n; return n;
+}
+async function zusage(id,v){
+  const n=werBinIch(); if(!n)return;
+  await loadGroup(); const ev=events.find(x=>x.id===id); if(!ev)return;
+  ev.rsvp=ev.rsvp||{}; const war=ev.rsvp[myId]&&ev.rsvp[myId].v;
+  if(war===v) delete ev.rsvp[myId]; else ev.rsvp[myId]={n,v};
+  renderEvents(); brumm(); if(v===1&&war!==1) konfetti();
+  if(!await saveKey('events',events,true)) toast('Du bist offline. Die anderen sehen das erst später.');
+}
+const liste=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' und '+a[a.length-1];
+function zusagen(ev){
+  const r=Object.values(ev.rsvp||{}), ja=r.filter(x=>x.v===1).map(x=>esc(x.n)), nein=r.filter(x=>x.v===0).map(x=>esc(x.n)), ich=(ev.rsvp||{})[myId];
+  const an=v=>ich&&ich.v===v;
+  return `<div class="rs"><button class="${an(1)?'ja':''}" aria-pressed="${!!an(1)}" onclick="zusage('${ev.id}',1)">Bin dabei</button><button class="${an(0)?'nein':''}" aria-pressed="${!!an(0)}" onclick="zusage('${ev.id}',0)">Kann nicht</button><button class="tei" aria-label="Treffen teilen" onclick="shareEvent('${ev.id}')">${ico('share')}</button></div>
+    ${ja.length||nein.length?`<p class="wer">${ja.length?`${liste(ja)} ${ja.length>1?'sind':'ist'} dabei. `:''}${nein.length?`${liste(nein)} ${nein.length>1?'können':'kann'} nicht.`:''}</p>`:''}`;
+}
+
+/* ---------- QR-Code ---------- */
+async function zeigQR(){
+  try{
+    if(typeof qrcode==='undefined') await new Promise((ok,no)=>{ const s=document.createElement('script'); s.src='qrcode.min.js'; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
+    const q=qrcode(0,'M'); q.addData(groupLink(groupId,groupCode)); q.make();
+    sheetAuf(`<div class="qr">${maus('blu')}<div class="qrbox">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div></div><h2 class="los fertig">Scannen und dabei</h2><p class="lead mitte">Einfach mit der Handykamera draufhalten.</p>`,'QR-Code zum Beitreten');
+  }catch(e){ toast('Der QR-Code lädt gerade nicht. Nimm so lange den Link.'); }
+}
+document.querySelectorAll('[data-trio]').forEach(e=>e.innerHTML=trio(e.dataset.trio));
 
 /* ================= demo ================= */
 async function loadDemo(){
@@ -1621,7 +1722,7 @@ async function loadDemo(){
     demo('Max (Demo)',[mk(2,18,20),mk(3,9,12),mk(5,14,23)])
   );
   lastUpdated=Date.now(); renderAll(); await saveMembers();
-  toast('Demo geladen – unten auf „Slots finden“ klicken');
+  toast('Beispieldaten sind drin. Löschen kannst du sie unter Gruppe.');
 }
 </script>
 </body>
