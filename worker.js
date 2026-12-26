@@ -94,7 +94,7 @@ async function notifyGroup(env, id, exceptMember, payload) {
   if (changed) await env.DATA.put('p:' + id, JSON.stringify(subs));
 }
 const fmtWhen = ms => new Date(ms).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const ENTRY_LABEL = { homeoffice: 'Homeoffice', urlaub: 'Urlaub', arbeit: 'Arbeit', termin: 'Termin', sonstiges: 'Sonstiges' };
+const ENTRY_LABEL = { nacht: 'Nacht', homeoffice: 'Homeoffice', urlaub: 'Urlaub', arbeit: 'Arbeit', termin: 'Termin', sonstiges: 'Sonstiges' };
 // Zeitpunkt als ms (Zahl oder ISO-String)
 const toMsAny = v => typeof v === 'number' ? v : (typeof v === 'string' && /^\d+$/.test(v) ? +v : Date.parse(v));
 function newsFor(key, prev, next, who) {
@@ -218,7 +218,7 @@ function buildFeed(data, now) {
     const s = toMsAny(en.start); let e = toMsAny(en.end);
     if (!isFinite(s)) continue;
     const title = en.title || ENTRY_LABEL[en.type] || 'Eintrag';
-    const summary = en.person ? `${en.person}: ${title}` : title;
+    const summary = en.type === 'nacht' ? `🌙 Nacht: ${title}` : (en.person ? `${en.person}: ${title}` : title);
     let times;
     if (en.allDay) {
       if (!isFinite(e) || e <= s) e = s + 1;
@@ -229,6 +229,7 @@ function buildFeed(data, now) {
     } else {
       if (!isFinite(e) || e <= s) e = s + 3600000;
       times = ['DTSTART:' + icsUtc(s), 'DTEND:' + icsUtc(e)];
+      if (en.type === 'nacht' || en.type === 'homeoffice') times.push('TRANSP:TRANSPARENT'); // nicht als belegt anzeigen
     }
     if (e < cutoff) continue;
     L.push('BEGIN:VEVENT', 'UID:' + uidOf(en.id), 'DTSTAMP:' + stamp, ...times);

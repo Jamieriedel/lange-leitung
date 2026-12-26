@@ -437,6 +437,63 @@
   .wk-free b{font-variant-numeric:tabular-nums;white-space:nowrap}
   .wk-free button{border:0;background:var(--card);color:var(--frei-ink);border-radius:10px;min-height:36px;padding:0 12px;font-size:14px;font-weight:700;margin-left:auto}
   #pane-week{padding-bottom:64px}
+  /* Heute & Morgen */
+  :root{ --mond-bg:#ece8fb; --mond-ink:#3a2f7a; --mond:#7d6fe0; --ruhe-bg:#f1eef5; --ruhe-ink:#5d5470; --ruhe:#a99fb8; }
+  @media (prefers-color-scheme:dark){:root{ --mond-bg:#2a2550; --mond-ink:#d4ccff; --mond:#9d90ff; --ruhe-bg:#2a2134; --ruhe-ink:#c3b8d1; --ruhe:#6f6280; }}
+  .hm{background:var(--panel);color:var(--panel-ink);border-radius:26px;padding:20px 18px 16px;margin-bottom:30px}
+  .hm :focus-visible{outline-color:#fff}
+  .hm-k{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--panel-muted)}
+  .hm-h{font-weight:800;font-size:clamp(23px,6.4vw,30px);line-height:1.1;letter-spacing:-.015em;margin-top:6px;overflow-wrap:break-word}
+  .hm-h em{font-style:normal;color:var(--free)}
+  .hm-sub{color:var(--panel-muted);font-size:15px;margin-top:6px}
+  .hm-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .hm-btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-size:15px;font-weight:700;background:var(--free);color:var(--free-ink);display:inline-flex;align-items:center;gap:6px;transition:transform .12s}
+  .hm-btn.ghost{background:rgba(255,255,255,.12);color:#fff}
+  .hm-btn:active{transform:scale(.96)}
+  .hm-btn .i{width:16px;height:16px}
+  .hm-night{display:inline-flex;align-items:center;gap:6px;margin-top:12px;background:rgba(255,255,255,.1);border:0;color:inherit;border-radius:999px;min-height:34px;padding:0 13px 0 10px;font-size:14.5px;font-weight:600}
+  .hm-night b{font-weight:750}
+  .hm-ppl{display:flex;flex-direction:column;gap:2px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}
+  .hm-p{display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:10px;align-items:center;padding:6px 0}
+  .hm-p .av{width:30px;height:30px;font-size:14px}
+  .hm-p p{font-size:15.5px;line-height:1.25;overflow-wrap:break-word}
+  .hm-p p b{font-weight:700}
+  .hm-p p .st{font-weight:600}
+  .hm-p p .st::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--d,#fff);margin:0 6px 1px 0;vertical-align:middle}
+  .hm-p small{display:block;color:var(--panel-muted);font-size:13.5px;margin-top:2px}
+  .hm-p .frei{--d:var(--free)}
+  .hm-p .ruhe{--d:var(--ruhe)}
+  .hm-p .cat-neutral{--d:var(--panel-muted)}
+  .hm-stat{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12);color:var(--panel-muted);font-size:14.5px}
+  .hm-stat b{color:var(--panel-ink);font-weight:700}
+  .hm-dots{display:flex;gap:4px;margin-left:auto}
+  .hm-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.2)}
+  .hm-dots i.on{background:var(--free)}
+  .hm-dots i.ev{background:#fff}
+  .hm-nudge{margin-top:14px;background:rgba(255,255,255,.08);border-radius:16px;padding:12px 14px}
+  .hm-nudge p{font-size:15px;line-height:1.3}
+  .hm-nudge .hm-btn{margin-top:10px}
+  /* Nacht-Zeile + Ruhe */
+  .wk-night{display:flex;align-items:center;gap:8px;width:100%;margin-top:12px;border:0;background:var(--mond-bg);color:var(--mond-ink);border-radius:12px;min-height:38px;padding:6px 12px;font-size:14.5px;font-weight:600;text-align:left;transition:transform .12s}
+  .wk-night:active{transform:scale(.98)}
+  .wk-night .mn{font-size:14px;line-height:1}
+  .wk-night .nv{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+  .wk-night .nv b{font-weight:700}
+  .wk-night.open{background:none;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--faint)}
+  .wk-night .i{width:15px;height:15px;opacity:.6}
+  .wk-pill.cat-ruhe{--k:var(--ruhe-ink);box-shadow:none;border:1.5px dashed var(--ruhe);padding:4px 10px 4px 9px;background:repeating-linear-gradient(135deg,var(--ruhe-bg) 0 5px,transparent 5px 10px),var(--card)}
+  .nt-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 4px}
+  .nt-opts button{border:1.5px solid var(--line);background:none;border-radius:14px;min-height:52px;padding:8px 12px;font-size:15.5px;font-weight:650;color:var(--ink);display:flex;align-items:center;gap:8px;text-align:left;min-width:0;transition:transform .12s}
+  .nt-opts button span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nt-opts button:active{transform:scale(.97)}
+  .nt-opts button.on{background:var(--mond-bg);border-color:var(--mond);color:var(--mond-ink)}
+  .nt-acts{display:flex;gap:8px;margin-top:18px}
+  .nt-acts .btn{flex:1}
+  .wk-set{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--card);border-radius:18px;padding:10px 14px;margin-top:14px}
+  .wk-set .chk{margin:0;flex:1 1 0;min-width:0;color:var(--ink);font-weight:550;font-size:15px}
+  .wk-set{flex-wrap:nowrap}
+  .wk-set input[type=time]{width:auto;min-height:40px;padding:6px 10px;font-variant-numeric:tabular-nums}
+  .wk-set input[type=time]:disabled{opacity:.45}
   .fab{position:fixed;z-index:35;right:max(20px,calc((100vw - 680px)/2 + 20px));bottom:calc(28px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 22px 0 18px;border:0;border-radius:18px;background:var(--act);color:var(--on-act);font-size:16px;font-weight:700;box-shadow:0 10px 28px rgba(43,24,64,.28),0 2px 6px rgba(43,24,64,.18);transition:transform .14s}
   .fab:active{transform:scale(.95)}
   .fab .i{width:22px;height:22px;stroke-width:2.6}
@@ -483,6 +540,7 @@
     .wochen{margin-right:-18px}
     .fab{right:16px;bottom:calc(84px + env(safe-area-inset-bottom))}
   }
+  @media (max-width:360px){ .hm-dots{display:none} .hm{padding:18px 16px 14px} }
   @media (max-width:360px){ .mtab{font-size:11px} .mtab .mi{padding:4px 10px} .wk-day{padding:12px 12px 12px 14px} }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -599,6 +657,7 @@
   <!-- ===== Woche ===== -->
   <main class="tabpane" id="pane-week" style="display:none">
     <section class="sec">
+      <div id="hmCard"></div>
       <div class="wk-head">
         <div><h2 id="wkTitle">Diese Woche</h2><p class="wk-range" id="wkRange"></p></div>
         <button class="wk-arrow" id="wkPrev" aria-label="Woche davor" onclick="weekNav(-1)"><svg class="i"><use href="#i-l"/></svg></button>
@@ -609,6 +668,10 @@
       </div>
       <div class="wk-leg" id="wkLegend"></div>
       <div id="weekList"></div>
+      <div class="wk-set">
+        <label class="chk" for="restOn"><input type="checkbox" id="restOn" onchange="restChanged()"><span>Ruhe nach Nachtdienst bis</span></label>
+        <input type="time" id="restUntil" aria-label="Ruhe bis" value="13:00" onchange="restChanged()">
+      </div>
     </section>
     <section class="sec">
       <div class="feedbox">
@@ -1068,7 +1131,7 @@ function renderAll(){
     $('reqPills').innerHTML=ms.map(m=>`<label><input type="checkbox" ${required[m.id]===false?'':'checked'} onchange="required['${m.id}']=this.checked;refreshSlots()">${esc(m.name)}</label>`).join('');
   } else rs.style.display='none';
   // neue Funktionen
-  renderWanna(); renderPolls(); renderExpenses(); renderWeek();
+  renderWanna(); renderPolls(); renderExpenses(); renderWeek(); autoWeekTab();
 }
 function askDelete(id){ pendingDelete=id; renderAll(); setTimeout(()=>{if(pendingDelete===id){pendingDelete=null;renderAll();}},4000); }
 async function removeMember(id){
@@ -1382,6 +1445,7 @@ function findSlots(){
     if(ad&&c.incAllDay===false)return; busy.push([s,e]);
   })));
   ms.forEach(m=>entriesOf(m).forEach(x=>{ if(BUSY_TYPES.includes(x.type)&&x.end>x.start) busy.push([x.start,x.end]); }));
+  ms.forEach(m=>restOf(m).forEach(r=>busy.push(r)));
 
   const days=[], grid=[]; let best=null;
   const d=new Date(rs); d.setHours(0,0,0,0);
@@ -1947,14 +2011,14 @@ function catOf(title,type){
 }
 function entriesOf(m){
   const n=(m.name||'').toLowerCase();
-  return entries.filter(x=>x&&(x.memberId===m.id||(!!n&&(x.person||'').toLowerCase()===n)));
+  return entries.filter(x=>x&&x.type!=='nacht'&&(x.memberId===m.id||(!!n&&(x.person||'').toLowerCase()===n)));
 }
 // Alle Leute für die Wochenansicht: ich zuerst, dann die anderen, plus Namen, die nur Einträge haben
 function wkPeople(){
   const me=myMember();
   const ms=allMembers().sort((a,b)=>(me&&b.id===me.id?1:0)-(me&&a.id===me.id?1:0));
   const ids=new Set(ms.map(m=>m.id)), names=new Set(ms.map(m=>(m.name||'').toLowerCase())), extra={};
-  entries.forEach(x=>{ if(!x||ids.has(x.memberId))return; const k=(x.person||'').toLowerCase(); if(!k||names.has(k))return;
+  entries.forEach(x=>{ if(!x||x.type==='nacht'||ids.has(x.memberId))return; const k=(x.person||'').toLowerCase(); if(!k||names.has(k))return;
     extra[k]=extra[k]||{id:'p-'+fnv(k),name:x.person,calendars:[],pseudo:true}; });
   return ms.concat(Object.values(extra));
 }
@@ -1965,6 +2029,7 @@ function dayItems(m,a,b){
     out.push({s,e,ad:!!ad,title:t||'',cat:catOf(t)}); }));
   entriesOf(m).forEach(x=>{ if(x.end<=a||x.start>=b)return;
     out.push({s:x.start,e:x.end,ad:!!x.allDay,title:x.title||(ENTRY_TYPES[x.type]||ENTRY_TYPES.sonstiges)[1],cat:catOf(x.title,x.type),entry:x}); });
+  restOf(m).forEach(([s,e])=>{ if(e>a&&s<b) out.push({s,e,ad:false,title:'Ruhe',cat:'ruhe',rest:true}); });
   return out.sort((p,q)=>(q.ad-p.ad)||p.s-q.s);
 }
 // Zeitraum, in dem jemand für die Terminsuche belegt ist
@@ -1972,9 +2037,10 @@ function busyOf(m){
   const out=[];
   (m.calendars||[]).forEach(c=>(c.busy||[]).forEach(([s,e,ad])=>{ if(ad&&c.incAllDay===false)return; out.push([s,e]); }));
   entriesOf(m).forEach(x=>{ if(BUSY_TYPES.includes(x.type))out.push([x.start,x.end]); });
-  return out;
+  return out.concat(restOf(m));
 }
 function pillHtml(it,a,b){
+  if(it.rest) return `<span class="wk-pill cat-ruhe" title="Schläft nach dem Nachtdienst"><span class="pe" aria-hidden="true">😴</span><span class="pn">Ruhe bis ${fmtT(it.e)}</span></span>`;
   let when='';
   if(!it.ad){ const s0=it.s<a, e0=it.e>=b; when=s0&&e0?'ganztags':s0?'bis '+fmtT(it.e):e0?'ab '+fmtT(it.s):fmtT(it.s)+'–'+fmtT(it.e); }
   const emo=it.entry?(ENTRY_TYPES[it.entry.type]||ENTRY_TYPES.sonstiges)[0]:'';
@@ -1986,12 +2052,182 @@ function pillHtml(it,a,b){
 // Abends (17–23 Uhr) gemeinsam mindestens 2 Std. frei?
 function eveningFree(d,people){
   const ws=new Date(d); ws.setHours(17,0,0,0); const we=new Date(d); we.setHours(23,0,0,0);
-  const winS=Math.max(ws.getTime(),Date.now()), winE=we.getTime(); if(winE-winS<2*3600000)return null;
+  const winS=Math.ceil(Math.max(ws.getTime(),Date.now())/900000)*900000, winE=we.getTime(); if(winE-winS<2*3600000)return null;
   const bs=people.flatMap(busyOf).map(([s,e])=>[Math.max(s,winS),Math.min(e,winE)]).filter(([s,e])=>e>s).sort((x,y)=>x[0]-y[0]);
   let cur=winS, best=null; const take=(s,e)=>{ if(e-s>=2*3600000&&(!best||e-s>best[1]-best[0]))best=[s,e]; };
   for(const [s,e] of bs){ take(cur,s); cur=Math.max(cur,e); } take(cur,winE);
   return best;
 }
+/* ---------- Ruhe nach Nachtdienst ---------- */
+function restUntil(){ try{ const v=localStorage.getItem('fs2.restUntil'); return v===null?'13:00':v; }catch(e){ return '13:00'; } }
+function restOf(m){
+  const ru=restUntil(); if(!/^\d{1,2}:\d{2}$/.test(ru))return [];
+  const [rh,rm]=ru.split(':').map(Number), out=[];
+  const chk=(e,t)=>{ if(!/nacht/i.test(t||''))return; const d=new Date(e), mi=d.getHours()*60+d.getMinutes(); if(mi<240||mi>660)return;
+    const r=new Date(d); r.setHours(rh,rm,0,0); if(r.getTime()>e&&!out.some(o=>o[0]===e)) out.push([e,r.getTime()]); };
+  (m.calendars||[]).forEach(c=>(c.busy||[]).forEach(([s,e,ad,t])=>{ if(!ad)chk(e,t); }));
+  entriesOf(m).forEach(x=>{ if(!x.allDay&&x.type!=='urlaub'&&x.type!=='homeoffice')chk(x.end,x.title); });
+  return out;
+}
+function restUi(){ const v=restUntil(), on=!!v; const c=$('restOn'), t=$('restUntil'); if(!c)return; c.checked=on; t.disabled=!on; if(on)t.value=v; }
+function restChanged(){
+  const on=$('restOn').checked, t=$('restUntil'); if(on&&!t.value)t.value='13:00';
+  try{ localStorage.setItem('fs2.restUntil',on?t.value:''); }catch(e){}
+  renderWeek(); refreshSlots();
+}
+
+/* ---------- Gemeinsam frei ---------- */
+const ceilQ=ms=>Math.ceil(ms/900000)*900000;
+function freeWins(people,winS,winE,min){
+  const bs=people.flatMap(busyOf).map(([s,e])=>[Math.max(s,winS),Math.min(e,winE)]).filter(([s,e])=>e>s).sort((x,y)=>x[0]-y[0]);
+  const out=[]; let cur=winS;
+  const add=(a,b)=>{ a=ceilQ(a); if(b-a>=min)out.push([a,b]); };
+  for(const [s,e] of bs){ add(cur,s); cur=Math.max(cur,e); }
+  add(cur,winE);
+  return out;
+}
+const dayAt=(i,h)=>{ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+i); if(h!=null)d.setHours(h,0,0,0); return d; };
+const eveEvent=d=>{ const ws=new Date(d).setHours(17,0,0,0), we=new Date(d).setHours(23,0,0,0); return events.find(x=>x.end>ws&&x.start<we); };
+function untilTxt(e){ const n=tagName(new Date(e)); return (n==='Heute'?'':n==='Morgen'?'morgen ':new Date(e).toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')+' ')+fmtT(e); }
+const wdShort=d=>d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','');
+
+/* ---------- Status jetzt / morgen ---------- */
+function statusOf(m){
+  const now=Date.now(), a=dayAt(0).getTime(), b=dayAt(1).getTime();
+  const its=dayItems(m,a-DAY,b);
+  const cov=its.filter(i=>i.s<=now&&i.e>now);
+  const r=cov.find(i=>i.rest);
+  if(r) return {cls:'ruhe',txt:'schläft nach Nachtdienst',sub:'bis '+untilTxt(r.e)};
+  const tm=cov.filter(i=>!i.ad).sort((x,y)=>(x.cat==='neutral')-(y.cat==='neutral')||y.e-x.e)[0];
+  if(tm) return {cls:'cat-'+tm.cat,txt:(tm.title||'beschäftigt'),sub:'bis '+untilTxt(tm.e)};
+  const ad=cov.find(i=>i.ad);
+  const nx=its.filter(i=>!i.ad&&!i.rest&&i.s>now&&i.s<b).sort((x,y)=>x.s-y.s)[0];
+  const nxt=nx?'bis '+fmtT(nx.s)+(nx.title?', dann '+nx.title:''):'';
+  if(ad) return {cls:'cat-'+ad.cat,txt:ad.cat==='urlaub'?'Urlaub':ad.cat==='ho'?'Homeoffice':(ad.title||'ganztags belegt'),sub:nx?(nx.title||'belegt')+' ab '+fmtT(nx.s):''};
+  return {cls:'frei',txt:'frei',sub:nxt};
+}
+function tomorrowOf(m){
+  const a=dayAt(1).getTime(), b=dayAt(2).getTime();
+  const its=dayItems(m,a,b).filter(i=>i.ad||i.e-i.s>=15*60000);
+  if(!its.length) return 'Morgen frei';
+  const t=its.slice(0,2).map(i=>{ const n=i.rest?'Ruhe':(i.title||(i.ad?'ganztags belegt':'belegt'));
+    if(i.ad) return n; if(i.rest) return n+' bis '+fmtT(i.e);
+    return n+' '+(i.s<a?'bis '+fmtT(i.e):i.e>b?'ab '+fmtT(i.s):fmtT(i.s)+'–'+fmtT(i.e)); });
+  return 'Morgen: '+t.join(' · ')+(its.length>2?' · +'+(its.length-2):'');
+}
+
+/* ---------- Heute & Morgen ---------- */
+function renderHm(){
+  const el=$('hmCard'); if(!el)return;
+  const people=wkPeople(), real=people.filter(m=>!m.pseudo);
+  if(!people.length){ el.innerHTML=''; return; }
+  const now=Date.now(), duo=real.length===2, wir=duo?'beide':'alle';
+  const ppl=`<div class="hm-ppl">${people.map(m=>{ const st=statusOf(m);
+    return `<div class="hm-p">${wkAv(m)}<p><b>${esc(m.name)}</b> · <span class="st ${st.cls}">${esc(st.txt)}</span>${st.sub?' '+esc(st.sub):''}<small>${esc(tomorrowOf(m))}</small></p></div>`; }).join('')}</div>`;
+  if(real.length<2){ el.innerHTML=`<div class="hm"><p class="hm-k">Heute &amp; Morgen</p>${ppl}</div>`; return; }
+  let head='', sub='', acts='';
+  const t2=dayAt(2).getTime();
+  const ev=events.filter(x=>x.end>now&&x.start<t2).sort((x,y)=>x.start-y.start)[0];
+  // nächster gemeinsamer Abend (7 Tage)
+  let nxt=null, nxtI=-1;
+  for(let i=0;i<7&&!nxt;i++){ const d=dayAt(i); if(eveEvent(d))continue; const fr=eveningFree(d,real); if(fr){ nxt=fr; nxtI=i; } }
+  if(ev){
+    const when=ev.start<=now?'Gerade':(tagName(new Date(ev.start))+' '+fmtT(ev.start));
+    head=`${esc(when)}: <em>${esc(ev.title||'Treffen')}</em>`;
+    sub=ev.start<=now?'bis '+fmtT(ev.end)+' Uhr':fmtT(ev.start)+'–'+fmtT(ev.end)+' Uhr';
+    acts=`<button class="hm-btn ghost" onclick="gotoEvent()">Ansehen<svg class="i" aria-hidden="true"><use href="#i-r"/></svg></button>`;
+  } else if(nxt){
+    const tn=nxtI===0?'Heute':nxtI===1?'Morgen':null;
+    head=tn?`${tn} ab <em>${fmtT(nxt[0])}</em> habt ihr ${wir} Zeit`:`Nächster gemeinsamer Abend: <em>${wdShort(new Date(nxt[0]))} ab ${fmtT(nxt[0])}</em>`;
+    sub=(tn?'':fmtDayLong(new Date(nxt[0]))+', ')+'frei bis '+fmtT(nxt[1])+' Uhr';
+    acts=`<button class="hm-btn" onclick="openSlot(${nxt[0]},${nxt[1]})">Festlegen</button>`;
+  } else {
+    head='Diese Woche wird’s abends eng';
+    sub=`In den nächsten 7 Tagen habt ihr keinen Abend, an dem ihr ${wir} 2 Std. frei seid.`;
+  }
+  // Nacht
+  let night='';
+  if(duo){ const x=nightOf(dayAt(0).getTime());
+    night=`<button class="hm-night" onclick="openNight(${dayAt(0).getTime()})"><span aria-hidden="true">🌙</span>Heute Nacht: <b>${esc(x?nightLabel(x,real):'noch offen')}</b></button>`; }
+  // Woche: gemeinsame Abende ab heute bis Sonntag
+  const tIdx=(new Date().getDay()+6)%7; let cnt=0; const dots=[];
+  for(let k=0;k<7;k++){ const d=dayAt(k-tIdx); let c='';
+    if(k>=tIdx){ if(eveEvent(d))c='ev'; else if(eveningFree(d,real))c='on'; if(c)cnt++; }
+    dots.push(`<i class="${c}"${k<tIdx?' style="opacity:.35"':''} title="${wdShort(d)}"></i>`); }
+  const stat=`<div class="hm-stat"><span>Diese Woche: <b>${cnt?cnt+' gemeinsame'+(cnt===1?'r Abend':' Abende'):'kein gemeinsamer Abend'}</b></span><span class="hm-dots" aria-hidden="true">${dots.join('')}</span></div>`;
+  // Seht ihr euch genug?
+  let nudge='';
+  const t4=dayAt(4).getTime();
+  const evSoon=events.some(x=>x.end>now&&x.start<t4), eveSoon=nxt&&nxt[0]<t4;
+  if(!ev&&!evSoon&&!eveSoon){
+    let br=null; for(let i=0;i<4&&!br;i++){ const w=freeWins(real,Math.max(dayAt(i,7).getTime(),now),dayAt(i,23).getTime(),3600000); if(w.length)br=w[0]; }
+    nudge=`<div class="hm-nudge"><p>Die nächsten Tage sind voll – vielleicht ein kurzes Frühstück?</p>${br?`<button class="hm-btn" onclick="openSlot(${br[0]},${br[1]})">${esc(tagName(new Date(br[0]))||wdShort(new Date(br[0])))} ${fmtT(br[0])}–${fmtT(br[1])} festlegen</button>`:''}</div>`;
+  }
+  el.innerHTML=`<div class="hm"><p class="hm-k">${duo?'Wann seht ihr euch?':'Wann habt ihr alle Zeit?'}</p><p class="hm-h">${head}</p>${sub?`<p class="hm-sub">${esc(sub)}</p>`:''}${acts?`<div class="hm-acts">${acts}</div>`:''}${night}${nudge}${stat}${ppl}</div>`;
+}
+setInterval(()=>{ const p=$('pane-week'); if(p&&p.style.display!=='none'&&!document.hidden) renderHm(); },60000);
+
+/* ---------- Wo seid ihr heute Nacht? ---------- */
+let ntDay=null, ntSel=null, ntDelArm=false;
+function nightOf(dayMs){ const k=isoDay(dayMs); return entries.find(x=>x&&x.type==='nacht'&&isoDay(x.start)===k); }
+function nightLabel(x,real){
+  if(x.where==='apart') return 'getrennt'+(x.note?' · '+x.note:'');
+  if(x.where==='other') return x.title||'unterwegs';
+  const m=(real||[]).find(p=>p.id===x.where);
+  return (m?'bei '+m.name:x.title||'?')+(x.note?' · '+x.note:'');
+}
+function nightRow(a,real){
+  const x=nightOf(a), lbl=x?nightLabel(x,real):'';
+  return `<button class="wk-night${x?'':' open'}" onclick="openNight(${a})" aria-label="Nacht: ${esc(lbl||'noch offen')}, ändern"><span class="mn" aria-hidden="true">🌙</span><span class="nv">Nacht: ${x?`<b>${esc(lbl)}</b>`:'noch offen'}</span><svg class="i" aria-hidden="true"><use href="#i-r"/></svg></button>`;
+}
+function openNight(dayMs){
+  const real=wkPeople().filter(m=>!m.pseudo); if(real.length!==2)return;
+  ntDay=dayMs; ntDelArm=false; const x=nightOf(dayMs); ntSel=x?x.where:null;
+  const opts=real.map(m=>[m.id,`<span>${avatar(m)}</span><span>bei ${esc(m.name)}</span>`]).concat([['apart','<span aria-hidden="true">✌️</span><span>getrennt</span>'],['other','<span aria-hidden="true">🧳</span><span>unterwegs</span>']]);
+  const note=x?(x.where==='other'?(x.title==='unterwegs'?'':x.title):(x.note||'')):'';
+  sheetAuf(`<h2>🌙 Wo seid ihr heute Nacht?</h2><p class="lead" style="margin-bottom:0">${esc(fmtDayLong(new Date(dayMs)))}</p>
+    <div class="nt-opts" role="radiogroup" aria-label="Wo">${opts.map(([v,h])=>`<button type="button" role="radio" data-v="${esc(v)}" aria-checked="${v===ntSel}" class="${v===ntSel?'on':''}" onclick="ntPick('${esc(v)}')">${h}</button>`).join('')}</div>
+    <div class="f" style="margin-top:14px"><label for="ntNote">Notiz (optional)</label><input type="text" id="ntNote" maxlength="60" placeholder="z. B. Hotel in Köln" value="${esc(note)}"></div>
+    <div class="nt-acts">${x?'<button class="btn btn-text ent-del" id="ntDel" onclick="deleteNight()">Entfernen</button>':''}<button class="btn btn-main" onclick="saveNight()">Speichern</button></div>`,'Wo seid ihr heute Nacht?');
+}
+function ntPick(v){ ntSel=v; document.querySelectorAll('.nt-opts button').forEach(b=>{ const on=b.dataset.v===v; b.classList.toggle('on',on); b.setAttribute('aria-checked',on); }); if(v==='other')$('ntNote').focus(); }
+async function saveNight(){
+  if(!ntSel){ toast('Tipp kurz an, wo ihr seid'); return; }
+  const real=wkPeople().filter(m=>!m.pseudo), note=($('ntNote').value||'').trim().slice(0,60);
+  const m=real.find(p=>p.id===ntSel);
+  const title=ntSel==='apart'?'getrennt':ntSel==='other'?(note||'unterwegs'):'bei '+(m?m.name:'?');
+  const d=new Date(ntDay); d.setHours(18,0,0,0); const e=new Date(ntDay); e.setDate(e.getDate()+1); e.setHours(8,0,0,0);
+  const rec={id:uuid(),type:'nacht',person:'',memberId:'',title,where:ntSel,start:d.getTime(),end:e.getTime(),allDay:false,by:myName(),at:Date.now()};
+  if(note&&ntSel!=='other') rec.note=note;
+  const k=isoDay(ntDay); sheetZu();
+  await loadGroup();
+  entries=entries.filter(x=>!(x&&x.type==='nacht'&&isoDay(x.start)===k)); entries.push(rec);
+  renderAll(); brumm();
+  const ok=await saveKey('entries',entries,true);
+  toast('Nacht: '+nightLabel(rec,real)+(ok?'':'. Du bist offline, kommt später an.'));
+}
+async function deleteNight(){
+  const b=$('ntDel');
+  if(!ntDelArm){ ntDelArm=true; b.textContent='Wirklich?'; b.classList.add('confirm'); setTimeout(()=>{ if(ntDelArm&&b.isConnected){ ntDelArm=false; b.textContent='Entfernen'; b.classList.remove('confirm'); } },4000); return; }
+  const k=isoDay(ntDay); sheetZu();
+  await loadGroup();
+  entries=entries.filter(x=>!(x&&x.type==='nacht'&&isoDay(x.start)===k)); renderAll();
+  const ok=await saveKey('entries',entries,true);
+  toast(ok?'Entfernt':'Entfernt. Du bist offline.');
+}
+
+/* ---------- Woche als Start bei Paaren ---------- */
+let autoTabDone=false;
+function autoWeekTab(){
+  if(autoTabDone||!groupId||!members.length)return;
+  autoTabDone=true;
+  try{ if(sessionStorage.getItem('fs2.tabChosen'))return; }catch(e){}
+  if(members.filter(m=>!m.demo).length!==2)return;
+  const t=$('tour'); if(t&&t.style.display==='block')return;
+  const act=document.querySelector('.mtab.active'); if(act&&act.dataset.tab!=='plan')return;
+  switchMain('week');
+}
+document.getElementById('mainTabs').addEventListener('click',e=>{ if(e.target.closest('.mtab')) try{ sessionStorage.setItem('fs2.tabChosen','1'); }catch(x){} });
 function isoWeek(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-n+3); const f=new Date(Date.UTC(t.getUTCFullYear(),0,4)); return 1+Math.round(((t-f)/DAY-3+(f.getUTCDay()+6)%7)/7); }
 function weekNav(dir){ wkOff=Math.max(0,Math.min(WK_MAX,wkOff+dir*wkN)); renderWeek(); window.scrollTo({top:0,behavior:ruhig()?'auto':'smooth'}); }
 function weekSpan(n){ wkN=n; if(wkOff>WK_MAX)wkOff=WK_MAX; renderWeek(); }
@@ -2007,7 +2243,7 @@ function renderWeek(){
   $('wkRange').textContent='KW '+isoWeek(start)+(wkN===2?'–'+isoWeek(last):'')+' · '+dm(start)+' – '+dm(last);
   $('wkPrev').disabled=wkOff<=0; $('wkNext').disabled=wkOff>=WK_MAX;
   document.querySelectorAll('#wkSeg button').forEach(b=>{ const on=+b.dataset.n===wkN; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
-  renderFeed();
+  renderFeed(); renderHm(); restUi();
   const people=wkPeople(), real=people.filter(m=>!m.pseudo);
   if(!people.length){ $('wkLegend').innerHTML=''; el.innerHTML=sagt('mo','Hier seht ihr bald, wer wann arbeitet und wann ihr alle Zeit habt. Legt dafür unter „Gruppe“ eure Kalender dazu.'); return; }
   const used=new Set(), html=[];
@@ -2032,6 +2268,7 @@ function renderWeek(){
         <button class="wk-add" aria-label="Eintrag am ${esc(fmtDayLong(d))}" onclick="openEntry(null,${a})"><svg class="i"><use href="#i-plus"/></svg></button></div>
       ${evs.map(x=>`<button class="wk-ev" onclick="gotoEvent()"><span class="pt">${x.start<a?'bis '+fmtT(x.end):fmtT(x.start)+'–'+fmtT(x.end)}</span><span class="pn">${esc(x.title)}</span><svg class="i" aria-hidden="true"><use href="#i-r"/></svg></button>`).join('')}
       ${any?`<div class="wk-lanes">${lanes}</div>`:`<p class="wk-none">${real.length>1?'Alle frei, nichts eingetragen':'Nichts eingetragen'}</p>`}
+      ${real.length===2?nightRow(a,real):''}
       ${fr?`<div class="wk-free"><span>Ihr habt ${real.length===2?'beide':'alle'} Zeit: <b>${fmtT(fr[0])}–${fmtT(fr[1])}</b></span><button onclick="openSlot(${fr[0]},${fr[1]})">Treffen festlegen</button></div>`:''}
     </article>`);
     d.setDate(d.getDate()+1);
