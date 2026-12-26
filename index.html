@@ -674,6 +674,11 @@
       </div>
     </section>
     <section class="sec">
+      <a class="card couple-teaser" href="couple/" style="display:flex;align-items:center;gap:14px;text-decoration:none;color:inherit;margin-bottom:14px">
+        <span style="font-size:30px" aria-hidden="true">💞</span>
+        <span style="flex:1;min-width:0"><b style="display:block">Für euch zwei: die Couple-App</b><span style="color:var(--muted);font-size:14px">Gemeinsamer Kalender, Zyklus, Einkaufsliste, Rezepte – privat verschlüsselt.</span></span>
+        <span aria-hidden="true" style="color:var(--muted)">›</span>
+      </a>
       <div class="feedbox">
         <div class="feed-top"><span class="feed-ico"><svg class="i"><use href="#i-cal"/></svg></span><h3>Unser Kalender abonnieren</h3></div>
         <p>Treffen und Einträge erscheinen dann automatisch in deinem Apple- oder Google-Kalender, aktualisiert etwa stündlich.</p>
@@ -1131,7 +1136,7 @@ function renderAll(){
     $('reqPills').innerHTML=ms.map(m=>`<label><input type="checkbox" ${required[m.id]===false?'':'checked'} onchange="required['${m.id}']=this.checked;refreshSlots()">${esc(m.name)}</label>`).join('');
   } else rs.style.display='none';
   // neue Funktionen
-  renderWanna(); renderPolls(); renderExpenses(); renderWeek(); autoWeekTab();
+  renderWanna(); renderPolls(); renderExpenses(); renderWeek(); /* Paar-Start-Tab jetzt in der Couple-App */
 }
 function askDelete(id){ pendingDelete=id; renderAll(); setTimeout(()=>{if(pendingDelete===id){pendingDelete=null;renderAll();}},4000); }
 async function removeMember(id){
@@ -2147,7 +2152,7 @@ function renderHm(){
   }
   // Nacht
   let night='';
-  if(duo){ const x=nightOf(dayAt(0).getTime());
+  if(false){ const x=nightOf(dayAt(0).getTime()); // Nacht-Planer ist in die Couple-App umgezogen
     night=`<button class="hm-night" onclick="openNight(${dayAt(0).getTime()})"><span aria-hidden="true">🌙</span>Heute Nacht: <b>${esc(x?nightLabel(x,real):'noch offen')}</b></button>`; }
   // Woche: gemeinsame Abende ab heute bis Sonntag
   const tIdx=(new Date().getDay()+6)%7; let cnt=0; const dots=[];
@@ -2268,7 +2273,7 @@ function renderWeek(){
         <button class="wk-add" aria-label="Eintrag am ${esc(fmtDayLong(d))}" onclick="openEntry(null,${a})"><svg class="i"><use href="#i-plus"/></svg></button></div>
       ${evs.map(x=>`<button class="wk-ev" onclick="gotoEvent()"><span class="pt">${x.start<a?'bis '+fmtT(x.end):fmtT(x.start)+'–'+fmtT(x.end)}</span><span class="pn">${esc(x.title)}</span><svg class="i" aria-hidden="true"><use href="#i-r"/></svg></button>`).join('')}
       ${any?`<div class="wk-lanes">${lanes}</div>`:`<p class="wk-none">${real.length>1?'Alle frei, nichts eingetragen':'Nichts eingetragen'}</p>`}
-      ${real.length===2?nightRow(a,real):''}
+
       ${fr?`<div class="wk-free"><span>Ihr habt ${real.length===2?'beide':'alle'} Zeit: <b>${fmtT(fr[0])}–${fmtT(fr[1])}</b></span><button onclick="openSlot(${fr[0]},${fr[1]})">Treffen festlegen</button></div>`:''}
     </article>`);
     d.setDate(d.getDate()+1);

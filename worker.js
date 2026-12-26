@@ -1,4 +1,6 @@
 import { parseBusy } from './ics-busy.js';
+import { CoupleStore } from './couple-store.js';
+export { CoupleStore };
 // Lange Leitung – Worker: iCal-Proxy + Gruppen-Speicher (Cloudflare KV)
 //
 // Zwei Aufgaben:
@@ -22,7 +24,7 @@ function hostAllowed(host) {
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, X-Group-Code, X-Member-Id, X-Member-Name, X-Silent',
+  'Access-Control-Allow-Headers': 'Content-Type, X-Group-Code, X-Member-Id, X-Member-Name, X-Silent, X-Base',
 };
 const json = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -117,7 +119,11 @@ function newsFor(key, prev, next, who) {
   if (key === 'expenses') return `${x.who} hat ${Number(x.amount).toFixed(2).replace('.', ',')} € eingetragen – ${x.what}`;
   return null;
 }
-async function groupData(env, id) { const raw = await env.DATA.get('g:' + id); return raw ? JSON.parse(raw) : {}; }
+const isCouple = id => id.startsWith('c-');
+const coupleStub = (env, id) => env.COUPLE.get(env.COUPLE.idFromName(id));
+async function groupData(env, id) {
+  if (isCouple(id)) return env.COUPLE ? await (await coupleStub(env, id).fetch('https://do/_meta')).json() : {};
+  const raw = await env.DATA.get('g:' + id); return raw ? JSON.parse(raw) : {}; }
 const codeOk = (data, request) => { const s = data.meta && data.meta.code; return !s || s === (request.headers.get('X-Group-Code') || ''); };
 
 // ---------- .ics für „In meinen Kalender" ----------
@@ -322,7 +328,8 @@ export default {
     const pm = path.match(/^\/push\/([A-Za-z0-9_-]{1,64})(?:\/([A-Za-z0-9_-]{1,64}))?$/);
     if (pm) {
       const id = pm[1];
-      if (!codeOk(await groupData(env, id), request)) return json({ error: 'locked' }, 403);
+      const pdata = await groupData(env, id);
+      if (!codeOk(pdata, request) || (isCouple(id) && !pdata.meta)) return json({ error: 'locked' }, 403);
       const raw = await env.DATA.get('p:' + id); const subs = raw ? JSON.parse(raw) : {};
       if (request.method === 'PUT') {
         let b; try { b = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
@@ -343,6 +350,7 @@ export default {
     if (cu) {
       if (!env.DATA) return json({ error: 'KV not configured' }, 500);
       const id = cu[1];
+      if (isCouple(id)) return json({ error: 'not for couples' }, 400); // Couple-App speichert nie Klartext-Links
       if (!codeOk(await groupData(env, id), request)) return json({ error: 'locked' }, 403);
       const raw = await env.DATA.get('u:' + id); const urls = raw ? JSON.parse(raw) : {};
       if (cu[2] === 'calurl' && request.method === 'PUT') {
@@ -375,6 +383,27 @@ export default {
       return json({ error: 'method not allowed' }, 405);
     }
 
+    // ---- Mitteilung an die anderen Mitglieder (z. B. Couple-App "Liebes-Ping") ----
+    const nm = path.match(/^\/group\/([A-Za-z0-9_-]{1,64})\/notify$/);
+    if (nm && request.method === 'POST') {
+      if (!env.DATA) return json({ error: 'KV not configured' }, 500);
+      const id = nm[1];
+      const data = await groupData(env, id);
+      if (!data.meta || !codeOk(data, request)) return json({ error: 'locked' }, 403);
+      let b; try { b = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+      const title = String((b && b.title) || 'Neue Nachricht').slice(0, 60);
+      const body = String((b && b.body) || '').slice(0, 140);
+      const tag = String((b && b.tag) || 'ping').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+      const from = String((b && b.from) || '').slice(0, 64);
+      // Einfache Bremse gegen Spam: max. 1 Mitteilung pro 20 s und Absender
+      const rk = 'n:' + id + ':' + from; const last = +(await env.DATA.get(rk) || 0);
+      if (Date.now() - last < 20000) return json({ ok: true, throttled: true });
+      await env.DATA.put(rk, String(Date.now()), { expirationTtl: 60 });
+      const url = id.startsWith('c-') ? APP_URL + 'couple/' : APP_URL + '#g=' + id;
+      if (ctx) ctx.waitUntil(notifyGroup(env, id, from, { title, body, tag: id + '-' + tag, url }));
+      return json({ ok: true });
+    }
+
     // ---- 2) Gruppen-Speicher ----
     // GET  /group/<id>         -> gesamte Gruppendaten
     // PUT  /group/<id>/<key>   -> speichert Body (JSON) unter diesem Teil (z.B. cals, wannados, polls, expenses, meta)
@@ -382,6 +411,16 @@ export default {
     if (gm) {
       if (!env.DATA) return json({ error: 'KV not configured' }, 500);
       const id = gm[1], key = gm[2];
+      if (isCouple(id)) {
+        if (!env.COUPLE) return json({ error: 'couple store not configured' }, 500);
+        const headers = {};
+        for (const h of ['X-Group-Code', 'X-Base']) { const v = request.headers.get(h); if (v !== null) headers[h] = v; }
+        const init = { method: request.method, headers };
+        if (request.method === 'PUT') init.body = await request.text();
+        const r = await coupleStub(env, id).fetch('https://do/' + (key || ''), init);
+        if (request.method === 'DELETE' && r.ok) await env.DATA.delete('p:' + id);
+        return new Response(await r.text(), { status: r.status, headers: { ...CORS, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      }
       const storeKey = 'g:' + id;
       const raw = await env.DATA.get(storeKey);
       const data = raw ? JSON.parse(raw) : {};

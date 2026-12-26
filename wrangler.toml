@@ -13,3 +13,12 @@ enabled = true
 
 [triggers]
 crons = ["*/10 * * * *"]
+
+# Couple-App: ein stark konsistenter Speicher pro Paar
+[[durable_objects.bindings]]
+name = "COUPLE"
+class_name = "CoupleStore"
+
+[[migrations]]
+tag = "couple-v1"
+new_sqlite_classes = ["CoupleStore"]
