@@ -205,7 +205,7 @@ const C = () => window.CA;
 const E = s => C().esc(s);
 const icon = (n, c) => C().icon(n, c);
 const meId = () => (C().me || {}).id || '';
-const pName = () => C().partner ? C().firstName(C().partner) : ((C().state.settings || {}).partnerName || 'Schatz');
+const pName = () => C().partner ? C().firstName(C().partner) : ((C().state.settings || {}).partnerName || 'die andere Person');
 const todayIso = () => C().fmt.iso(new Date());
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return C().fmt.iso(d); };
 const items = k => C().items(k);
@@ -347,7 +347,7 @@ function topHtml(){
   if(sub === 'recipes') return `<button class="card card-accent ls-hero" data-ls="cook">${C().mascot('mo', { heart: true, color: 'var(--peach)' })}<span class="grow"><b>Was kochen wir heute?</b><small>Ich such euch was aus eurem Kochbuch aus</small></span>${icon('sparkle')}</button>
     <div class="ls-search" style="margin-top:14px">${SEARCH}<input class="input" type="search" data-ls-q placeholder="Rezept suchen …" aria-label="Rezepte durchsuchen" value="${E(q)}"></div>
     <div class="ls-tags-wrap">${recTagsHtml()}</div>`;
-  return `<button class="card card-accent ls-hero" data-ls="surprise">${C().mascot('pi', { heart: true, color: 'var(--lilac)' })}<span class="grow"><b>Überrasch uns ✨</b><small>Eine zufällige Idee für euer nächstes Date</small></span>${icon('sparkle')}</button>
+  return `<button class="card card-accent ls-hero" data-ls="surprise">${C().mascot('pi', { heart: true, color: 'var(--lilac)' })}<span class="grow"><b>Zufällige Idee</b><small>Schlägt etwas aus eurer Liste vor</small></span>${icon('sparkle')}</button>
     <div class="ls-scroll" style="margin-top:14px" role="group" aria-label="Kategorie">${[['', 'Alle', '💞']].concat(ICATS).map(c => `<button class="chip" data-ls="icat" data-v="${c[0]}" aria-pressed="${ideaCat === c[0]}">${c[2]} ${c[1]}</button>`).join('')}</div>
     <form class="ls-add" style="margin-top:12px" data-ls-form="ideas" autocomplete="off"><span class="ls-add-ico" aria-hidden="true">${ideaCat ? ICAT[ideaCat].e : '💡'}</span>
       <input class="input" name="t" enterkeyhint="done" placeholder="Neue Idee${ideaCat ? ' für „' + ICAT[ideaCat].name + '“' : ''} …" aria-label="Neue Idee" value="${E(draft.ideas)}" maxlength="140">
@@ -393,7 +393,7 @@ function shopBody(){
   let html = '';
   if(!open.length){
     html += done.length
-      ? `<div class="card ls-empty empty" style="margin-top:16px">${C().mascot('blu', { heart: true, cls: 'sway' })}<h3>Alles eingekauft!</h3><p>Ihr seid ein super Team 💞</p></div>`
+      ? `<div class="card ls-empty empty" style="margin-top:16px">${C().mascot('blu', { heart: true, cls: 'sway' })}<h3>Alles eingekauft!</h3><p>Die Liste ist leer.</p></div>`
       : `<div class="card ls-empty empty" style="margin-top:16px">${C().mascot('blu', { cls: 'sway' })}<h3>Die Liste ist leer</h3><p>Schreib oben rein, was fehlt – ${E(pName())} sieht es sofort. Mehrere Sachen mit Komma trennen.</p></div>`;
   } else {
     CATS.forEach(([id, name, e]) => {
@@ -426,7 +426,7 @@ async function addShop(text, listId){
     histAdd(p.text, null);
   });
   if(out.length) await batch('listitems', out);
-  if(dupe && !out.length) C().toast('Steht schon auf der Liste 💗');
+  if(dupe && !out.length) C().toast('Steht schon auf der Liste');
   else if(out.length) maybeNotify();
   return out.length;
 }
@@ -524,7 +524,7 @@ function todoBody(){
     <button class="chip" data-ls="tf" data-v="${E(me)}" aria-pressed="${todoFilter === me}">Für mich</button>
     <button class="chip" data-ls="tf" data-v="${E(p.id)}" aria-pressed="${todoFilter === p.id}">Für ${E(C().firstName(p))}</button></div>` : '';
   if(!open.length){
-    html += `<div class="card ls-empty empty" style="margin-top:16px">${C().mascot('pi', { heart: !!done.length, cls: 'sway' })}<h3>${done.length ? 'Alles erledigt!' : 'Nichts zu tun'}</h3><p>${done.length ? 'Zeit für euch zwei 💞' : 'Müll rausbringen, Geschenk besorgen, Arzt anrufen – hier landet alles, was ihr nicht vergessen wollt.'}</p></div>`;
+    html += `<div class="card ls-empty empty" style="margin-top:16px">${C().mascot('pi', { heart: !!done.length, cls: 'sway' })}<h3>${done.length ? 'Alles erledigt!' : 'Nichts zu tun'}</h3><p>${done.length ? 'Gerade steht nichts an.' : 'Müll rausbringen, Geschenk besorgen, Arzt anrufen – hier landet alles, was ihr nicht vergessen wollt.'}</p></div>`;
   }
   if(today.length) html += `<div class="ls-group"><div class="ls-gh"><span class="e">☀️</span>Heute<span class="n">${today.length}</span></div><ul class="ls-ul">${today.map(todoRow).join('')}</ul></div>`;
   if(later.length) html += `<div class="ls-group"><div class="ls-gh"><span class="e">🗓️</span>Demnächst<span class="n">${later.length}</span></div><ul class="ls-ul">${later.map(todoRow).join('')}</ul></div>`;
@@ -594,7 +594,7 @@ function openLists(kind){
     }
     if(e.target.matches('[data-notify]')){
       up('listprefs', { id: meId(), notify: e.target.checked });
-      C().toast(e.target.checked ? 'Ich sag dir Bescheid 💌' : 'Keine Mitteilungen mehr');
+      C().toast(e.target.checked ? 'Ich sag dir Bescheid' : 'Keine Mitteilungen mehr');
     }
   };
   body.onsubmit = async e => {
@@ -716,7 +716,7 @@ function openRecipe(id){
     const sc = t.closest('[data-sc]');
     if(sc){ detailPortions = Math.max(1, Math.min(40, detailPortions + +sc.dataset.sc)); redraw(); return; }
     if(t.closest('[data-fav]')){ r.fav = !r.fav; await up('recipes', r); if(r.fav) C().hearts(t.closest('[data-fav]'), 6); redraw(); return; }
-    if(t.closest('[data-cooked]')){ r.cooked = (r.cooked || 0) + 1; r.lastCooked = todayIso(); await up('recipes', r); C().hearts(t.closest('[data-cooked]'), 5, ['🍳', '💗', '✨']); C().toast('Guten Appetit, ihr zwei 💗'); redraw(); return; }
+    if(t.closest('[data-cooked]')){ r.cooked = (r.cooked || 0) + 1; r.lastCooked = todayIso(); await up('recipes', r); C().hearts(t.closest('[data-cooked]'), 5, ['🍳', '💗', '✨']); C().toast('Guten Appetit'); redraw(); return; }
     if(t.closest('[data-edit]')) return openRecipeEdit(r);
     if(t.closest('[data-del]')){
       if(await C().confirm(`Rezept <b>${E(r.title)}</b> löschen?`, { ok: 'Löschen', danger: true })){ await rm('recipes', r.id); C().toast('Rezept gelöscht'); }
@@ -739,7 +739,7 @@ function openRecipe(id){
       if(out.length){ await batch('listitems', out); maybeNotify(); }
       setCurList('shop', target);
       C().hearts(t.closest('[data-toshop]'), 5, ['🛒', '💗', '🥕']);
-      C().toast(out.length ? `${out.length} ${out.length === 1 ? 'Zutat' : 'Zutaten'} auf der Liste${skip ? ` · ${skip} stand${skip === 1 ? '' : 'en'} schon drauf` : ''} 🛒` : 'Stand schon alles auf der Liste 💗');
+      C().toast(out.length ? `${out.length} ${out.length === 1 ? 'Zutat' : 'Zutaten'} auf der Liste${skip ? ` · ${skip} stand${skip === 1 ? '' : 'en'} schon drauf` : ''} 🛒` : 'Stand schon alles auf der Liste');
       return;
     }
   };
@@ -778,7 +778,7 @@ function openRecipeEdit(r, withImport){
     <details class="card card-soft" ${withImport ? 'open' : ''}><summary style="cursor:pointer;font-weight:650">📋 Rezepttext einfügen & aufteilen</summary>
       <p class="small muted" style="margin:10px 0">Kopier ein Rezept (z. B. von einer Website oder aus WhatsApp) hier rein. Ich sortiere Zutaten und Schritte für dich.</p>
       <textarea class="textarea" data-import rows="6" placeholder="Spaghetti Carbonara&#10;Für 2 Personen&#10;200 g Spaghetti&#10;2 Eier&#10;…&#10;1. Nudeln kochen …"></textarea>
-      <button type="button" class="btn btn-soft btn-block" style="margin-top:10px" data-split>Aufteilen ✨</button></details>
+      <button type="button" class="btn btn-soft btn-block" style="margin-top:10px" data-split>Aufteilen</button></details>
     <label class="field"><span>Titel</span><input class="input" name="title" value="${E(r.title)}" maxlength="80" required placeholder="z. B. Omas Lasagne"></label>
     <div class="grid2"><label class="field" style="margin:0"><span>Portionen</span><input class="input" name="portions" type="number" inputmode="numeric" min="1" max="40" value="${E(r.portions || '')}"></label>
       <label class="field" style="margin:0"><span>Zeit (Min.)</span><input class="input" name="time" type="number" inputmode="numeric" min="0" max="1440" value="${E(r.time || '')}"></label></div>
@@ -810,7 +810,7 @@ function openRecipeEdit(r, withImport){
       f.ingredients.value = p.ingredients.join('\n');
       f.steps.value = p.steps.join('\n');
       body.querySelector('details').open = false;
-      C().toast(`${p.ingredients.length} Zutaten · ${p.steps.length} Schritte erkannt ✨`);
+      C().toast(`${p.ingredients.length} Zutaten · ${p.steps.length} Schritte erkannt`);
     }
   };
   body.querySelector('[data-newtag]').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); body.querySelector('[data-addtag]').click(); } };
@@ -825,7 +825,7 @@ function openRecipeEdit(r, withImport){
       notes: f.notes.value.trim().slice(0, 1500), fav: f.fav.checked, by: r.by || meId()
     });
     const saved = await up('recipes', rec);
-    C().toast(isNew ? 'Rezept gespeichert 💗' : 'Gespeichert');
+    C().toast(isNew ? 'Rezept gespeichert' : 'Gespeichert');
     openRecipe(saved.id);
   };
 }
@@ -886,7 +886,7 @@ function ideaRow(i){
 function ideasBody(){
   const all = items('ideas');
   if(!all.length) return `<div class="card ls-empty empty" style="margin-top:16px">${C().mascot('pi', { heart: true, cls: 'sway' })}<h3>Eure Date- & Bucket-Liste</h3>
-    <p>Sammelt hier alles, was ihr zusammen erleben wollt – vom Filmabend bis zur Weltreise.</p><button class="btn btn-primary" data-ls="starter">✨ Ideen vorschlagen</button></div>`;
+    <p>Sammelt hier alles, was ihr zusammen erleben wollt – vom Filmabend bis zur Weltreise.</p><button class="btn btn-primary" data-ls="starter">Ideen vorschlagen</button></div>`;
   const f = all.filter(i => !ideaCat || i.cat === ideaCat);
   const open = f.filter(i => !i.done).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || (b.created || b.at) - (a.created || a.at));
   const done = f.filter(i => i.done).sort((a, b) => String(b.doneDate || '').localeCompare(String(a.doneDate || '')));
@@ -894,16 +894,16 @@ function ideasBody(){
   if(open.length) html += `<div class="ls-group"><div class="ls-gh"><span class="e">💡</span>Wollen wir machen<span class="n">${open.length}</span></div><ul class="ls-ul">${open.map(ideaRow).join('')}</ul></div>`;
   else html += `<div class="card ls-empty empty" style="margin-top:16px">${C().mascot('blu', { size: 70 })}<h3>${done.length ? 'Alles erlebt!' : 'Hier ist noch nichts'}</h3><p>Schreib oben eine neue Idee rein.</p></div>`;
   if(done.length) html += `<div class="ls-group"><div class="ls-gh"><span class="e">💞</span>Haben wir gemacht<span class="n">${done.length}</span></div><ul class="ls-ul">${done.map(ideaRow).join('')}</ul></div>`;
-  html += `<div class="ls-foot"><button class="btn btn-ghost btn-sm" data-ls="starter">✨ Mehr Ideen vorschlagen</button></div>`;
+  html += `<div class="ls-foot"><button class="btn btn-ghost btn-sm" data-ls="starter">Mehr Ideen vorschlagen</button></div>`;
   return html;
 }
 async function addStarter(){
   const have = new Set(items('ideas').map(i => norm(i.title)));
   const now = Date.now();
   const add = STARTER.filter(s => !have.has(norm(s[1]))).map((s, k) => ({ id: C().uuid(), title: s[1], cat: s[0], done: false, by: '', created: now - k }));
-  if(!add.length){ C().toast('Ihr habt schon alle meine Ideen 💗'); return; }
+  if(!add.length){ C().toast('Alle Vorschläge sind schon drin'); return; }
   await batch('ideas', add);
-  C().toast(add.length + ' Ideen für euch ✨');
+  C().toast(add.length + ' Ideen für euch');
 }
 function openIdea(id, markDone){
   const it = items('ideas').find(x => x.id === id); if(!it) return;
@@ -912,12 +912,12 @@ function openIdea(id, markDone){
   const body = sheet(`<form autocomplete="off" class="stack">
     <label class="field"><span>Idee</span><input class="input" name="title" value="${E(it.title)}" maxlength="140" required></label>
     <div><span class="label">Kategorie</span><div class="chips">${ICATS.map(c => `<button type="button" class="chip" data-c="${c[0]}" aria-pressed="${c[0] === cat}">${c[2]} ${c[1]}</button>`).join('')}</div></div>
-    ${doneMode ? `<div class="card card-soft stack"><b>💞 Haben wir gemacht</b>
+    ${doneMode ? `<div class="card card-soft stack"><b>Haben wir gemacht</b>
       <label class="field"><span>Wann?</span><input class="input" type="date" name="doneDate" value="${E(it.doneDate || todayIso())}"></label>
       <div><span class="label">Wie war's?</span><div class="ls-hearts" role="group" aria-label="Bewertung">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-r="${n}" class="${n <= rating ? 'on' : ''}" aria-label="${n} Herzen">❤️</button>`).join('')}</div></div>
       <label class="field"><span>Erinnerung (optional)</span><input class="input" name="note" value="${E(it.note || '')}" maxlength="140" placeholder="z. B. Der beste Sonnenuntergang ever"></label></div>`
     : `<label class="between card card-soft"><span><b>📌 Als Nächstes</b><span class="row-sub">Oben anheften</span></span><input type="checkbox" class="toggle" name="pin" ${it.pin ? 'checked' : ''}></label>`}
-    <div class="btn-row" style="margin-top:20px">${it.done ? `<button type="button" class="btn btn-line" data-undo>Nochmal machen</button>` : `<button type="button" class="btn btn-danger" data-del>${icon('trash', 'sm')}Löschen</button>`}<button class="btn btn-primary">${markDone ? 'Gemacht! 💞' : 'Speichern'}</button></div>
+    <div class="btn-row" style="margin-top:20px">${it.done ? `<button type="button" class="btn btn-line" data-undo>Nochmal machen</button>` : `<button type="button" class="btn btn-danger" data-del>${icon('trash', 'sm')}Löschen</button>`}<button class="btn btn-primary">${markDone ? 'Gemacht!' : 'Speichern'}</button></div>
     ${it.done ? `<button type="button" class="btn btn-ghost btn-block" style="color:var(--danger)" data-del>Löschen</button>` : ''}</form>`,
     { title: markDone ? 'Wie war\'s?' : 'Idee', onClose: () => C().rerender() });
   body.onclick = async e => {
@@ -936,22 +936,22 @@ function openIdea(id, markDone){
     else upd.pin = f.pin.checked;
     const btn = f.querySelector('.btn-primary');
     await up('ideas', upd);
-    if(markDone){ C().hearts(btn, 10); C().toast('Schöne Erinnerung gespeichert 💞'); }
+    if(markDone){ C().hearts(btn, 10); C().toast('Schöne Erinnerung gespeichert'); }
     C().closeSheet();
   };
 }
 function surprise(){
   let pool = items('ideas').filter(i => !i.done && (!ideaCat || i.cat === ideaCat));
   if(!pool.length) pool = items('ideas').filter(i => !i.done);
-  if(!pool.length){ C().toast(items('ideas').length ? 'Ihr habt alles erlebt! Neue Ideen? ✨' : 'Ich schlag euch erst ein paar Ideen vor ✨'); if(!items('ideas').length) addStarter(); return; }
+  if(!pool.length){ C().toast(items('ideas').length ? 'Ihr habt alles erlebt! Neue Ideen?' : 'Ich schlag euch erst ein paar Ideen vor ✨'); if(!items('ideas').length) addStarter(); return; }
   picker(pool.map(i => ({ id: i.id, e: (ICAT[i.cat] || ICAT.home).e, t: i.title })), {
     title: 'Überrasch uns', mascot: 'pi', color: 'var(--lilac)',
-    buttons: w => `<button type="button" class="btn btn-primary btn-block" data-pin="${E(w.id)}">Machen wir! 💗</button>`,
+    buttons: w => `<button type="button" class="btn btn-primary btn-block" data-pin="${E(w.id)}">Machen wir</button>`,
     onClick: async e => {
       const p = e.target.closest('[data-pin]'); if(!p) return;
       const it = items('ideas').find(x => x.id === p.dataset.pin); if(!it) return;
       await up('ideas', Object.assign({}, it, { pin: true }));
-      C().hearts(p, 10); C().closeSheet(); C().toast('Angeheftet – freut euch drauf 💗');
+      C().hearts(p, 10); C().closeSheet(); C().toast('Als Nächstes vorgemerkt');
     }
   });
 }
@@ -976,7 +976,7 @@ function bindRoot(root){
       const done = listItems(curList(sub).id).filter(i => i.done);
       if(!done.length) return;
       await batch('listitems', done.map(i => ({ id: i.id, deleted: true })));
-      C().toast(done.length + ' erledigte ' + (done.length === 1 ? 'Eintrag' : 'Einträge') + ' entfernt ✨'); return;
+      C().toast(done.length + ' erledigte ' + (done.length === 1 ? 'Eintrag' : 'Einträge') + ' entfernt'); return;
     }
     if(a === 'due'){ addDue = addDue === v ? '' : v; root.querySelector('.ls-opts-wrap').innerHTML = todoOpts(); return; }
     if(a === 'who'){ addWho = v; root.querySelector('.ls-opts-wrap').innerHTML = todoOpts(); return; }

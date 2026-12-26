@@ -311,7 +311,7 @@ function statusOf(m){
 function tomorrowOf(m){
   const a = dayAt(1).getTime(), b = dayAt(2).getTime();
   const its = dayItems(m, a, b).filter(i => i.ad || i.e - i.s >= 15 * MIN);
-  if(!its.length) return known(m) ? 'Morgen frei ✨' : '';
+  if(!its.length) return known(m) ? 'Morgen frei' : '';
   const t = its.slice(0, 2).map(i => { const n = i.rest ? 'Ruhe' : (i.title || (i.ad ? 'ganztags belegt' : 'belegt'));
     if(i.ad) return n; if(i.rest) return n + ' bis ' + hm(i.e);
     return n + ' ' + (i.s < a ? 'bis ' + hm(i.e) : i.e > b ? 'ab ' + hm(i.s) : hm(i.s) + '–' + hm(i.e)); });
@@ -512,7 +512,7 @@ setInterval(() => {
 
 /* ---------------- Export (.ics entsteht komplett auf dem Handy) ---------------- */
 function icsText(x){
-  const t = x.type === 'date' ? '💌 ' + (x.title || 'Date') : x.title || (ENTRY[x.type] || ENTRY.sonstiges)[1];
+  const t = x.type === 'date' ? (x.title || 'Date') : x.title || (ENTRY[x.type] || ENTRY.sonstiges)[1];
   const q = v => String(v || '').replace(/[\\;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
   const z = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''), d = ms => CA.fmt.iso(ms).replace(/-/g, '');
   let when;
@@ -554,8 +554,8 @@ function heroHtml(){
   const ppl = `<div class="cal-ppl">${o.ppl.map(m => { const st = statusOf(m);
     return `<div class="cal-p cal-glass">${av(m)}<p class="grow"><b>${esc(nm(m))}</b> · <span class="cal-st ${st.cls}">${esc(st.txt)}</span>${st.sub ? ' ' + esc(st.sub) : ''}<small>${esc(tomorrowOf(m))}</small></p></div>`; }).join('')}</div>`;
   if(!o.duo){
-    const pn = (CA.state.settings && CA.state.settings.partnerName) || 'dein Schatz';
-    return `<div class="card card-hero cal-hero"><p class="cal-hk">💞 Wann sehen wir uns?</p>
+    const pn = (CA.state.settings && CA.state.settings.partnerName) || 'die andere Person';
+    return `<div class="card card-hero cal-hero"><p class="cal-hk">Wann sehen wir uns?</p>
       <h2 class="cal-hh">Sobald <em>${esc(pn)}</em> dabei ist, seht ihr hier eure gemeinsame Zeit.</h2>
       <p class="cal-hs">Verbinde schon mal deinen Kalender – dann geht's gleich los.</p>${me ? ppl : ''}</div>`;
   }
@@ -568,26 +568,26 @@ function heroHtml(){
   } else if(unknown(o.ppl).length){
     const miss = unknown(o.ppl), tx = missTxt(miss);
     head = esc(tx[0]); sub = tx[1];
-    acts = (CA.me && miss.some(m => m.id === CA.me.id) ? `<button class="btn btn-primary btn-sm" data-cal-connect>${CA.icon('cal', 'sm')}Kalender verbinden</button>` : '') + `<button class="btn btn-line btn-sm" data-cal-plan="">💌 Date planen</button>`;
+    acts = (CA.me && miss.some(m => m.id === CA.me.id) ? `<button class="btn btn-primary btn-sm" data-cal-connect>${CA.icon('cal', 'sm')}Kalender verbinden</button>` : '') + `<button class="btn btn-line btn-sm" data-cal-plan="">Date planen</button>`;
   } else if(o.free){
     const tn = o.freeI === 0 ? 'Heute' : o.freeI === 1 ? 'Morgen' : null;
     head = tn ? `${tn} ab <em>${hm(o.free[0])}</em> habt ihr beide Zeit` : `Nächster freier Abend: <em>${wdShort(o.free[0])} ab ${hm(o.free[0])}</em>`;
     sub = (tn ? '' : dayLong(o.free[0]) + ', ') + 'frei bis ' + hm(o.free[1]) + ' Uhr';
-    acts = `<button class="btn btn-primary btn-sm" data-cal-plan="${o.free[0]},${o.free[1]}">💌 Date planen</button>`;
+    acts = `<button class="btn btn-primary btn-sm" data-cal-plan="${o.free[0]},${o.free[1]}">Date planen</button>`;
   } else {
-    head = 'Diese Woche wird’s abends eng';
+    head = 'Kein gemeinsamer freier Abend';
     sub = 'In den nächsten 7 Tagen habt ihr keinen Abend, an dem ihr beide 2 Std. frei seid.';
-    acts = `<button class="btn btn-line btn-sm" data-cal-plan="">💌 Trotzdem ein Date planen</button>`;
+    acts = `<button class="btn btn-line btn-sm" data-cal-plan="">Trotzdem ein Date planen</button>`;
   }
   const nx = nightOf(dayAt(0).getTime());
   const night = `<button class="cal-hnight cal-glass" data-cal-night="${dayAt(0).getTime()}"><span aria-hidden="true">🌙</span><span class="grow">Heute Nacht: <b>${esc(nx ? nightLabel(nx) : 'noch offen')}</b></span>${CA.icon('r')}</button>`;
   let nudge = '';
   if(o.nudge && !unknown(o.ppl).length){
     const br = o.nudge.br;
-    nudge = `<div class="cal-nudge cal-glass"><p>🥐 Die nächsten Tage sind ganz schön voll – vielleicht ein kurzes Frühstück oder ein Spaziergang zusammen?</p>${br ? `<button class="btn btn-soft btn-sm" data-cal-plan="${br[0]},${Math.min(br[1], br[0] + 2 * H)}">${esc(tagName(new Date(br[0])) || wdShort(br[0]))} ${hm(br[0])}–${hm(br[1])} planen</button>` : ''}</div>`;
+    nudge = `<div class="cal-nudge cal-glass"><p>Die nächsten vier Tage sind voll. Hier habt ihr beide zumindest kurz Zeit:</p>${br ? `<button class="btn btn-soft btn-sm" data-cal-plan="${br[0]},${Math.min(br[1], br[0] + 2 * H)}">${esc(tagName(new Date(br[0])) || wdShort(br[0]))} ${hm(br[0])}–${hm(br[1])} planen</button>` : ''}</div>`;
   }
   const stat = unknown(o.ppl).length ? '' : `<div class="cal-stat cal-glass"><span>Diese Woche: <b>${o.cnt ? o.cnt + (o.cnt === 1 ? ' gemeinsamer Abend' : ' gemeinsame Abende') : 'kein gemeinsamer Abend'}</b></span><span class="cal-dots" aria-hidden="true">${o.dots}</span></div>`;
-  return `<div class="card card-hero cal-hero"><p class="cal-hk">💞 Wann sehen wir uns?</p><h2 class="cal-hh">${head}</h2>${sub ? `<p class="cal-hs">${esc(sub)}</p>` : ''}
+  return `<div class="card card-hero cal-hero"><p class="cal-hk">Wann sehen wir uns?</p><h2 class="cal-hh">${head}</h2>${sub ? `<p class="cal-hs">${esc(sub)}</p>` : ''}
     ${acts ? `<div class="cal-hacts">${acts}</div>` : ''}${night}${nudge}${stat}${ppl}</div>`;
 }
 
@@ -620,8 +620,8 @@ function weekHtml(){
         <button class="btn btn-soft btn-icon btn-sm" data-cal-add="${a}" aria-label="Eintrag am ${esc(dayLong(d))}">${CA.icon('plus', 'sm')}</button></div>
       ${dts.length ? `<div class="cal-dates">${dts.map(x => datePill(x, a, b)).join('')}</div>` : ''}
       <div class="cal-lanes">${lanes}</div>
-      ${fr ? `<div class="cal-free"><span>💞 Ihr habt beide Zeit: <b>${hm(fr[0])}–${hm(fr[1])}</b></span><button class="btn btn-primary" data-cal-plan="${fr[0]},${fr[1]}">Date planen</button></div>` : ''}
-      ${duo ? `<div class="cal-foot"><button class="cal-nrow${nt ? '' : ' open'}" data-cal-night="${a}" aria-label="Nacht: ${esc(nt ? nightLabel(nt) : 'noch offen')}, ändern"><span aria-hidden="true">🌙</span><span>${nt ? esc(nightLabel(nt)) : 'Wo schlaft ihr?'}</span></button>${!any && !dts.length && !blind ? '<span class="cal-none" style="margin-left:auto;padding:7px 2px">Alles frei ✨</span>' : ''}</div>` : ''}
+      ${fr ? `<div class="cal-free"><span>Ihr habt beide Zeit: <b>${hm(fr[0])}–${hm(fr[1])}</b></span><button class="btn btn-primary" data-cal-plan="${fr[0]},${fr[1]}">Date planen</button></div>` : ''}
+      ${duo ? `<div class="cal-foot"><button class="cal-nrow${nt ? '' : ' open'}" data-cal-night="${a}" aria-label="Nacht: ${esc(nt ? nightLabel(nt) : 'noch offen')}, ändern"><span aria-hidden="true">🌙</span><span>${nt ? esc(nightLabel(nt)) : 'Wo schlaft ihr?'}</span></button>${!any && !dts.length && !blind ? '<span class="cal-none" style="margin-left:auto;padding:7px 2px">Nichts eingetragen</span>' : ''}</div>` : ''}
     </article>`);
     d.setDate(d.getDate() + 1);
   }
@@ -652,13 +652,13 @@ function sourcesHtml(){
   });
   const mine = mineRows.length ? `<ul class="list cal-srcs">${mineRows.join('')}</ul>`
     : `<div class="card card-soft center cal-empty" style="padding:22px 18px">${CA.mascot('mo', { heart: true, cls: 'mx' })}<h3 class="serif" style="font-size:20px;margin-top:10px">Noch kein Kalender</h3>
-      <p class="small muted" style="max-width:300px;margin:4px auto 0">Verbinde deinen Dienstplan oder Kalender – ${p ? esc(nm(p)) : 'dein Schatz'} sieht dann, wann du Zeit hast.</p></div>`;
+      <p class="small muted" style="max-width:300px;margin:4px auto 0">Verbinde deinen Dienstplan oder Kalender – ${p ? esc(nm(p)) : 'die andere Person'} sieht dann, wann du Zeit hast.</p></div>`;
   let theirs = '';
   if(p){
     const pc = calsOf(p);
     theirs = `<p class="cal-who">${av(p, true)}${esc(nm(p))}s Kalender</p>` + (pc.length ? `<ul class="list cal-srcs">${pc.map(c => `<li><div class="row"><span class="row-ico">🗓️</span><span class="row-main"><b>${esc(c.label || 'Kalender')}</b>
         <span class="row-sub">${esc(srcSub(c, c.fetchedAt && Date.now() - c.fetchedAt > DAY ? 'frischt sich auf, wenn ' + nm(p) + ' die App öffnet' : ''))}</span></span></div></li>`).join('')}</ul>`
-      : `<div class="card card-soft"><p class="small muted">${esc(nm(p))} hat noch keinen Kalender verbunden. Schick ${esc(nm(p))} doch einen kleinen Stups 💗</p></div>`);
+      : `<div class="card card-soft"><p class="small muted">${esc(nm(p))} hat noch keinen Kalender verbunden.</p></div>`);
   }
   const ru = prefs().restUntil;
   return `<h3 class="section-title">${CA.icon('cal')}Kalender<span class="end"><button class="btn btn-soft btn-sm" data-cal-connect>${CA.icon('plus', 'sm')}Verbinden</button></span></h3>
@@ -710,7 +710,7 @@ const HELP = `<details class="cal-help"><summary>💡 Wo finde ich den Link?</su
   <dt>📧 Outlook</dt><dd>outlook.com → Einstellungen → Kalender → Freigegebene Kalender → „Kalender veröffentlichen“ → ICS-Link.</dd>
   </dl><p class="tiny muted" style="margin-bottom:12px">Du kannst auch einfach den ganzen geteilten Text einfügen – den Link fische ich mir raus.</p></details>`;
 function openConnect(){
-  const p = CA.partner, pn = p ? nm(p) : 'dein Schatz';
+  const p = CA.partner, pn = p ? nm(p) : 'die andere Person';
   const body = CA.openSheet(`<form class="cal-sheet" id="calFConn" autocomplete="off">
     <p class="muted small">Dein Dienstplan oder Kalender aktualisiert sich hier von selbst, sobald du die App öffnest.</p>
     <label class="field"><span>Kalender-Link</span><textarea class="textarea" name="url" rows="2" style="min-height:74px" placeholder="webcal://… oder https://…" inputmode="url" autocapitalize="off" spellcheck="false"></textarea></label>
@@ -729,7 +729,7 @@ function openConnect(){
     const url = cleanUrl(f.url.value);
     if(!url){ CA.toast('Das sieht nicht wie ein Kalender-Link aus (webcal:// oder https://)', 4500); f.url.focus(); return; }
     const L = loc();
-    if(L.src.some(s => s.url === url)){ CA.toast('Den Kalender hast du schon verbunden 💗'); return; }
+    if(L.src.some(s => s.url === url)){ CA.toast('Den Kalender hast du schon verbunden'); return; }
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Lädt …';
     const reset = () => { btn.disabled = false; btn.innerHTML = CA.icon('link', 'sm') + 'Verbinden'; };
     try{ await loadIcal(); }catch(err){ reset(); CA.toast('Der Kalender-Baustein lädt gerade nicht. Prüf deine Verbindung.', 4500); return; }
@@ -742,13 +742,13 @@ function openConnect(){
     CA.closeSheet();
     const n = (L.full[s.id] || []).length;
     CA.hearts(null, 7);
-    CA.toast(n ? `„${label}“ ist verbunden 💗` : `Verbunden – in den nächsten Wochen steht dort aber nichts`, 3500);
+    CA.toast(n ? `„${label}“ ist verbunden` : `Verbunden – in den nächsten Wochen steht dort aber nichts`, 3500);
     await saveMine();
   };
 }
 function openSource(id){
   const L = loc(), s = L.src.find(x => x.id === id); if(!s) return;
-  const p = CA.partner, pn = p ? nm(p) : 'dein Schatz';
+  const p = CA.partner, pn = p ? nm(p) : 'die andere Person';
   const body = CA.openSheet(`<div class="cal-sheet">
     ${s.err ? `<div class="card card-soft" style="border-color:var(--danger)"><p class="small" style="color:var(--danger)">⚠️ ${esc(s.err)}</p></div>` : `<p class="muted small">Aktualisiert sich von selbst${s.fetchedAt ? ', zuletzt ' + esc(CA.fmt.rel(s.fetchedAt)) : ''}.</p>`}
     <label class="field"><span>Name</span><input class="input" id="calSLabel" maxlength="30" value="${esc(s.label)}"></label>
@@ -762,14 +762,14 @@ function openSource(id){
     const L2 = loc(), s2 = L2.src.find(x => x.id === id); if(!s2) return CA.closeSheet();
     s2.label = (body.querySelector('#calSLabel').value.trim() || s2.label).slice(0, 30);
     s2.details = body.querySelector('#calSDet').checked; s2.inc = body.querySelector('#calSInc').checked;
-    setLoc(L2); CA.closeSheet(); await saveMine(); CA.toast('Gespeichert 💗');
+    setLoc(L2); CA.closeSheet(); await saveMine(); CA.toast('Gespeichert');
   };
   body.querySelector('#calSRef').onclick = async e => {
     const b = e.currentTarget; b.disabled = true; b.textContent = 'Lädt …';
     try{ await loadIcal(); }catch(err){ CA.toast('Der Kalender-Baustein lädt gerade nicht.'); b.disabled = false; b.textContent = '↻ Neu laden'; return; }
     const L2 = loc(), s2 = L2.src.find(x => x.id === id); const ok = await refreshOne(s2, L2); setLoc(L2);
     CA.closeSheet();
-    if(ok){ await saveMine(); CA.toast('Frisch geladen ✨'); } else { CA.rerender(); CA.toast(s2.err, 6000); }
+    if(ok){ await saveMine(); CA.toast('Frisch geladen'); } else { CA.rerender(); CA.toast(s2.err, 6000); }
   };
   body.querySelector('#calSDel').onclick = async () => {
     if(!(await CA.confirm(`„${esc(s.label)}“ trennen? ${esc(pn)} sieht die Zeiten dann nicht mehr.`, { ok: 'Trennen', danger: true, title: 'Kalender trennen' }))) return;
@@ -829,7 +829,7 @@ function openEntry(id, dayMs){
     const rec = Object.assign({}, x || {}, { memberId: who, type, title: f.title.value.trim().slice(0, 50) || ENTRY[type][1], start: s, end: en, allDay: a, by: me.id });
     CA.closeSheet();
     await CA.upsert('calentries', rec);
-    CA.toast(x ? 'Gespeichert 💗' : 'Eingetragen 💗');
+    CA.toast(x ? 'Gespeichert' : 'Eingetragen 💗');
   };
   if(x){
     body.querySelector('#calEExp').onclick = () => exportIcs(x);
@@ -855,16 +855,16 @@ function openDate(id, s, e){
   const ideas = ideaList();
   const body = CA.openSheet(`<form class="cal-sheet" id="calFDate" autocomplete="off">
     <div class="center" style="margin:-6px 0 6px">${p ? `<span style="display:inline-flex;gap:0">${av(me)}<span style="font-size:20px;align-self:center;margin:0 4px">💗</span>${av(p)}</span>` : ''}</div>
-    ${ideas.length && !x ? `<div class="field"><span class="label">Aus euren Ideen ✨</span><div class="cal-ideas">${ideas.map(i => `<button type="button" class="chip" data-idea="${esc(i.id)}">${esc(i.t)}</button>`).join('')}</div></div>` : ''}
+    ${ideas.length && !x ? `<div class="field"><span class="label">Aus euren Ideen</span><div class="cal-ideas">${ideas.map(i => `<button type="button" class="chip" data-idea="${esc(i.id)}">${esc(i.t)}</button>`).join('')}</div></div>` : ''}
     <label class="field"><span>Was habt ihr vor?</span><input class="input" name="title" maxlength="50" required value="${esc(x ? x.title : '')}" placeholder="z. B. Pizza & Film, Spaziergang am Rhein"></label>
     <label class="field"><span>Tag</span><input class="input" type="date" name="d" value="${isoDay(S)}" required></label>
     <div class="cal-two"><label class="field"><span>Von</span><input class="input" type="time" name="f" value="${hm(S)}"></label><label class="field"><span>Bis</span><input class="input" type="time" name="t" value="${hm(E)}"></label></div>
     <label class="field"><span>Wo? <span class="faint">(optional)</span></span><input class="input" name="place" maxlength="50" value="${esc(x && x.place || '')}" placeholder="z. B. bei mir, Lieblings-Italiener"></label>
     <label class="field"><span>Notiz <span class="faint">(optional)</span></span><textarea class="textarea" name="note" maxlength="200" rows="2" style="min-height:70px" placeholder="Was mitbringen? Tisch reserviert?">${esc(x && x.note || '')}</textarea></label>
     <input type="hidden" name="idea" value="${esc(x && x.idea || '')}">
-    <div class="btn-row"><button class="btn btn-primary btn-block" type="submit">💌 ${x ? 'Speichern' : 'Date eintragen'}</button></div>
+    <div class="btn-row"><button class="btn btn-primary btn-block" type="submit">${x ? 'Speichern' : 'Date eintragen'}</button></div>
     ${x ? `<div class="btn-row" style="margin-top:10px"><button type="button" class="btn btn-line btn-sm" id="calDExp">${CA.icon('share', 'sm')}In meinen Kalender</button><button type="button" class="btn btn-danger btn-sm" id="calDDel">${CA.icon('trash', 'sm')}Absagen</button></div>` : ''}
-  </form>`, { title: x ? '💌 Euer Date' : '💌 Date planen' });
+  </form>`, { title: x ? 'Date' : 'Date planen' });
   const f = body.querySelector('#calFDate');
   body.querySelectorAll('[data-idea]').forEach(b => b.onclick = () => {
     const i = ideas.find(v => v.id === b.dataset.idea); if(!i) return;
@@ -883,8 +883,8 @@ function openDate(id, s, e){
     CA.hearts(btn, 12);
     CA.closeSheet();
     await CA.upsert('calentries', rec);
-    if(!x){ CA.notify('💌 ' + nm(me) + ' hat ein Date geplant', 'Schau mal in euren Kalender 💗', 'cal-date'); }
-    CA.toast(x ? 'Gespeichert 💗' : 'Date ist eingetragen 💞', 3000);
+    if(!x){ CA.notify(nm(me) + ' hat ein Date geplant', 'Details stehen im Kalender.', 'cal-date'); }
+    CA.toast(x ? 'Gespeichert' : 'Date ist eingetragen 💞', 3000);
   };
   if(x){
     body.querySelector('#calDExp').onclick = () => exportIcs(x);
@@ -894,7 +894,7 @@ function openDate(id, s, e){
 
 /* ---------- Nacht-Planer ---------- */
 function openNight(dayMs){
-  const me = CA.me, p = CA.partner; if(!p){ CA.toast('Dafür braucht es euch beide 💗'); return; }
+  const me = CA.me, p = CA.partner; if(!p){ CA.toast('Dafür braucht es euch beide'); return; }
   const x = nightOf(dayMs); let sel = x ? x.where : null;
   const opts = [[me.id, av(me), 'bei ' + nm(me)], [p.id, av(p), 'bei ' + nm(p)], ['apart', '<span class="e">✌️</span>', 'getrennt'], ['other', '<span class="e">🧳</span>', 'zusammen unterwegs']];
   const note = x ? (x.where === 'other' ? (x.title === 'unterwegs' ? '' : x.title) : (x.note || '')) : '';
@@ -933,14 +933,14 @@ function homeCard(){
     if(hasCal) return '';
     main = `<b>Verbindet eure Kalender</b><p class="muted">Dann seht ihr auf einen Blick, wann ihr Zeit füreinander habt.</p>`;
   } else if(o.soonDate){
-    main = `<b>${esc(tagName(new Date(o.soonDate.start)) || wdShort(o.soonDate.start))} ${hm(o.soonDate.start)}: ${esc(o.soonDate.title || 'Date')}</b><p class="muted">Euer nächstes Date 💗</p>`;
+    main = `<b>${esc(tagName(new Date(o.soonDate.start)) || wdShort(o.soonDate.start))} ${hm(o.soonDate.start)}: ${esc(o.soonDate.title || 'Date')}</b><p class="muted">Euer nächstes Date</p>`;
   } else if(unknown(o.ppl).length){
     const tx = missTxt(unknown(o.ppl)); main = `<b>${esc(tx[0])}</b><p class="muted">${esc(tx[1])}</p>`;
   } else if(o.free){
     const tn = o.freeI === 0 ? 'Heute' : o.freeI === 1 ? 'Morgen' : wdShort(o.free[0]);
     main = `<b>${tn} ab ${hm(o.free[0])} habt ihr beide Zeit</b><p class="muted">frei bis ${hm(o.free[1])} Uhr · ${o.cnt} ${o.cnt === 1 ? 'freier Abend' : 'freie Abende'} diese Woche</p>`;
   } else if(hasCal){
-    main = `<b>Diese Woche wird’s abends eng</b><p class="muted">Vielleicht ein kurzes Frühstück zusammen? 🥐</p>`;
+    main = `<b>Diese Woche kein gemeinsamer freier Abend</b><p class="muted">Im Kalender siehst du kürzere freie Zeiten.</p>`;
   } else {
     main = `<b>Wann seht ihr euch?</b><p class="muted">Verbindet eure Kalender – dann seht ihr eure gemeinsame Zeit.</p>`;
   }

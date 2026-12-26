@@ -9,7 +9,7 @@
 'use strict';
 
 const WORKER_URL = 'https://lange-leitung-proxy.jamie-lee-riedel.workers.dev';
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const POLL_MS = 8000;
 const LS = 'ca.';
 const RESERVED = ['meta','members','days','pings','settings'];
@@ -332,7 +332,7 @@ async function enablePush(){
     if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(key) });
     const r = await api('/push/' + encodeURIComponent(S.id), { method:'PUT', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify({ member: S.myId, sub: sub.toJSON() }) });
     if(!r.ok) throw new Error(r.status);
-    ls.set('push.' + S.id, 1); toast('Mitteilungen sind an 💌');
+    ls.set('push.' + S.id, 1); toast('Mitteilungen sind an');
   }catch(e){ toast('Mitteilungen ließen sich nicht einschalten'); }
   renderMore();
 }
@@ -371,7 +371,7 @@ const backBtn = to => `<button class="btn btn-ghost btn-sm back" data-onb="${to}
 function onbWelcome(){
   if(isIOS && isStandalone){ // Home-Bildschirm-App hat einen eigenen Speicher und startet leer
     showOnb(`${onbStage()}
-      <h1>Fast <em>da</em>.</h1>
+      <h1>Noch ein <em>Schritt</em></h1>
       <p class="lead">Hast du die Couple-App schon in Safari eingerichtet? Dann kopier dort auf der Startseite deinen Link und füg ihn hier einmal ein.</p>
       <div class="actions">
         <button class="btn btn-primary btn-block" data-onb="paste">${icon('link', 'sm')}Meinen Link einfügen</button>
@@ -380,8 +380,8 @@ function onbWelcome(){
     return;
   }
   showOnb(`${onbStage()}
-    <h1>Nur ihr <em>zwei</em>.</h1>
-    <p class="lead">Euer kleiner gemeinsamer Ort: Liebes-Pings, wichtige Tage, Kalender, Listen und Zyklus – alles an einem Platz.</p>
+    <h1>Die <em>Couple</em>-App</h1>
+    <p class="lead">Kalender, Einkaufsliste, Rezepte, Zyklus und wichtige Tage für euch beide in einer App.</p>
     ${lockNote}
     <div class="actions">
       <button class="btn btn-primary btn-block" data-onb="create">${icon('heart', 'sm')}Neues Paar starten</button>
@@ -390,13 +390,13 @@ function onbWelcome(){
 }
 function onbCreate(){
   showOnb(`${backBtn('welcome')}
-    <div class="hstack" style="margin-bottom:14px">${peek(mascot('mo'), 'sm')}<h1 style="margin:0;font-size:32px">Hallo, ihr zwei</h1></div>
-    <p class="lead" style="margin-bottom:22px">Erzähl kurz, wer ihr seid. Alles lässt sich später ändern.</p>
+    <div class="hstack" style="margin-bottom:14px">${peek(mascot('mo'), 'sm')}<h1 style="margin:0;font-size:32px">Neues Paar</h1></div>
+    <p class="lead" style="margin-bottom:22px">Du kannst alles später ändern.</p>
     <form id="fCreate" autocomplete="off">
       <label class="field"><span>Dein Name</span><input class="input" name="me" required maxlength="40" placeholder="z. B. Jamie" autocomplete="given-name"></label>
-      <label class="field"><span>Name deines Schatzes <span class="faint">(optional)</span></span><input class="input" name="partner" maxlength="40" placeholder="z. B. Vivi"></label>
+      <label class="field"><span>Name deines Partners oder deiner Partnerin <span class="faint">(optional)</span></span><input class="input" name="partner" maxlength="40" placeholder="z. B. Vivi"></label>
       <label class="field"><span>Zusammen seit <span class="faint">(optional)</span></span><input class="input" type="date" name="since" max="${fmt.iso(new Date())}"></label>
-      <div class="actions"><button class="btn btn-primary btn-block" type="submit">Los geht's ${'💞'}</button></div>
+      <div class="actions"><button class="btn btn-primary btn-block" type="submit">Weiter</button></div>
     </form>`);
   const f = $('fCreate');
   f.onsubmit = async e => {
@@ -404,7 +404,7 @@ function onbCreate(){
     const name = f.me.value.trim(); if(!name){ toast('Wie heißt du?'); return; }
     const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Einen Moment …';
     const ok = await createCouple(name, f.partner.value.trim(), f.since.value);
-    if(!ok){ btn.disabled = false; btn.textContent = "Los geht's 💞"; toast('Keine Verbindung. Versuch es gleich nochmal.'); return; }
+    if(!ok){ btn.disabled = false; btn.textContent = "Weiter"; toast('Keine Verbindung. Versuch es gleich nochmal.'); return; }
     onbInvite(true);
   };
 }
@@ -436,8 +436,8 @@ async function drawQR(el){
 function onbInvite(fresh){
   const p = S.state.settings && S.state.settings.partnerName;
   showOnb(`${peek(mascot('mo', { heart: true, cls: 'hop' }))}
-    <h1 class="center" style="font-size:32px">${fresh ? 'Fast geschafft!' : 'Einladen'}</h1>
-    <p class="lead center" style="margin-bottom:20px">Schick ${p ? esc(p) : 'deinem Schatz'} diesen Link oder lass den QR-Code scannen. Darin steckt euer geheimer Schlüssel – teil ihn nur mit ${p ? esc(p) : 'ihr oder ihm'}.</p>
+    <h1 class="center" style="font-size:32px">Einladen</h1>
+    <p class="lead center" style="margin-bottom:20px">Schick ${p ? esc(p) : 'deinem Partner oder deiner Partnerin'} diesen Link oder lass den QR-Code scannen. Der Link enthält euren Schlüssel, also gib ihn sonst niemandem.</p>
     ${inviteBlock()}
     <div class="actions"><button class="btn btn-line btn-block" data-onb="app">Weiter zur App</button></div>`);
   drawQR($('qrBox'));
@@ -449,7 +449,7 @@ function onbError(title, text){
 async function onbJoin(){
   const ms = activeMembers();
   if(ms.length >= 2){
-    showOnb(`${onbStage()}<h1 style="font-size:32px">Hier sind schon zwei 💞</h1>
+    showOnb(`${onbStage()}<h1 style="font-size:32px">Hier sind schon zwei</h1>
       <p class="lead">In diesem Paar sind schon ${esc(ms[0].name)} und ${esc(ms[1].name)}. Bist du eine*r davon und auf einem neuen Gerät?</p>
       <div class="actions">${ms.map(m => `<button class="btn btn-line btn-block" data-ca-claim="${esc(m.id)}">Ich bin ${esc(m.name)}</button>`).join('')}
       <button class="btn btn-ghost btn-block" data-onb="cancel">Abbrechen</button></div>`);
@@ -458,11 +458,11 @@ async function onbJoin(){
   const creator = ms[0];
   const hint = (S.state.settings && S.state.settings.partnerName) || '';
   showOnb(`${onbStage()}
-    <h1 style="font-size:34px">${creator ? esc(creator.name) + ' hat dich eingeladen' : 'Du bist eingeladen'} 💌</h1>
-    <p class="lead" style="margin-bottom:20px">Wie dürfen wir dich nennen?</p>
+    <h1 style="font-size:34px">${creator ? esc(creator.name) + ' hat dich eingeladen' : 'Du bist eingeladen'}</h1>
+    <p class="lead" style="margin-bottom:20px">Wie heißt du?</p>
     <form id="fJoin" autocomplete="off"><label class="field"><span>Dein Name</span><input class="input" name="me" required maxlength="40" value="${esc(hint)}" placeholder="Dein Vorname"></label>
     ${lockNote}
-    <div class="actions"><button class="btn btn-primary btn-block" type="submit">Zusammen loslegen 💞</button><button type="button" class="btn btn-ghost btn-block" data-onb="cancel">Abbrechen</button></div></form>`);
+    <div class="actions"><button class="btn btn-primary btn-block" type="submit">Beitreten</button><button type="button" class="btn btn-ghost btn-block" data-onb="cancel">Abbrechen</button></div></form>`);
   const f = $('fJoin');
   f.onsubmit = async e => {
     e.preventDefault(); const name = f.me.value.trim(); if(!name){ toast('Wie heißt du?'); return; }
@@ -475,9 +475,9 @@ async function onbJoin(){
     const ok = await mergeSave('members', [{ id: S.myId, name, color, mascot: others.some(m => m.mascot === 'mo') ? 'pi' : 'mo', joined: Date.now(), at: Date.now() }]);
     if(!ok){ btn.disabled = false; toast('Keine Verbindung. Versuch es gleich nochmal.'); return; }
     persist();
-    notify('💞 ' + name + ' ist jetzt dabei', 'Ihr seid verbunden. Schön, dass ihr da seid!', 'join');
+    notify(name + ' ist jetzt dabei', 'Ihr seid verbunden.', 'join');
     buildApp(); setTimeout(() => hearts(null, 14), 350);
-    toast('Willkommen, ' + name + ' 💗');
+    toast('Willkommen, ' + name + '');
   };
 }
 
@@ -518,10 +518,10 @@ function importPack(pack){
 }
 async function handleInvite(id, key, pack){
   history.replaceState(null, '', location.pathname + location.search);
-  if(S.id === id && S.myId && me()){ if(pack && pack.m === S.myId){ importPack(pack); location.reload(); return; } toast('Ihr seid schon verbunden 💗'); buildApp(); return; }
+  if(S.id === id && S.myId && me()){ if(pack && pack.m === S.myId){ importPack(pack); location.reload(); return; } toast('Ihr seid schon verbunden'); buildApp(); return; }
   if(S.id && S.id !== id && S.myId){
     showOnb(`${peek(mascot('blu'))}<h1 class="center" style="font-size:30px">Anderes Paar öffnen?</h1>
-      <p class="lead center">Dieses Gerät ist schon mit einem Paar verbunden. Wenn du weitermachst, wird die Verbindung hier gelöscht (eure Daten bleiben für deinen Schatz erhalten).</p>
+      <p class="lead center">Dieses Gerät ist schon mit einem Paar verbunden. Wenn du weitermachst, wird die Verbindung hier gelöscht (eure Daten bleiben auf dem anderen Handy erhalten).</p>
       <div class="actions"><button class="btn btn-primary btn-block" id="swYes">Ja, wechseln</button><button class="btn btn-line btn-block" data-onb="app">Lieber nicht</button></div>`);
     $('swYes').onclick = () => { wipeLocal(); handleInvite(id, key, pack); };
     return;
@@ -529,7 +529,7 @@ async function handleInvite(id, key, pack){
   S.id = id; S.key = key; S.ck = null; S.code = null; S.state = {}; S.raw = {}; S.pending = {}; S.base = {}; S.wrote = {}; S.lock = {}; S.gone = false; S.myId = null;
   showOnb(`<div style="margin:auto;text-align:center">${peek(mascot('pi', { heart: true, cls: 'hop' }))}<p class="muted" style="margin-top:16px">Einladung wird geöffnet …</p></div>`);
   const st = await pull();
-  if(st === 'locked'){ wipeLocal(); onbError('Der Link passt nicht', 'Bitte deinen Schatz, dir die Einladung nochmal zu schicken.'); return; }
+  if(st === 'locked'){ wipeLocal(); onbError('Der Link passt nicht', 'Lass dir die Einladung nochmal schicken.'); return; }
   if(st === 'offline'){ wipeLocal(); onbError('Keine Verbindung', 'Prüf dein Internet und öffne den Link nochmal.'); return; }
   if(st === 'gone' || !S.state.members){ wipeLocal(); onbError('Paar nicht gefunden', 'Diese Einladung ist leer oder abgelaufen. Lass dir einen neuen Link schicken.'); return; }
   if(pack && activeMembers().some(m => m.id === pack.m)){ S.myId = pack.m; importPack(pack); persist(); ls.set('welcomeBack', 1); location.reload(); return; }
@@ -614,7 +614,7 @@ function renderHome(){
   const lastOut = pings.filter(x => x.from === S.myId).sort((a, b) => b.at - a.at)[0];
   const ups = upcomingDays(), next = ups[0];
   const emo = ls.get('pingEmoji', '💗');
-  const pName = p ? firstName(p) : (set.partnerName || 'dein Schatz');
+  const pName = p ? firstName(p) : (set.partnerName || 'die andere Person');
 
   const slots = modules.filter(x => typeof x.homeCard === 'function').map(x => {
     let h = ''; try{ h = x.homeCard(CA) || ''; }catch(e){ console.error('[CA] homeCard', x.id, e); }
@@ -623,31 +623,31 @@ function renderHome(){
 
   el.innerHTML = `
     <div class="card card-hero hero">
-      <p class="hi">${greeting()}, ${esc(firstName(m))} ✨</p>
+      <p class="hi">${greeting()}, ${esc(firstName(m))}</p>
       <h2>${esc(firstName(m))}<span class="amp"> & </span>${esc(p ? firstName(p) : (set.partnerName || '…'))}</h2>
-      ${together != null && together >= 0 ? `<p class="since">Zusammen seit <b>${fmt.num(together)}</b> ${together === 1 ? 'Tag' : 'Tagen'} 💞</p>` : `<p class="since"><button class="btn btn-soft btn-sm" data-ca="since">${icon('heart', 'sm')}Seit wann seid ihr zusammen?</button></p>`}
+      ${together != null && together >= 0 ? `<p class="since">Zusammen seit <b>${fmt.num(together)}</b> ${together === 1 ? 'Tag' : 'Tagen'}</p>` : `<p class="since"><button class="btn btn-soft btn-sm" data-ca="since">${icon('heart', 'sm')}Seit wann seid ihr zusammen?</button></p>`}
       <div class="duo"><button data-ca="boop" aria-label="${esc(firstName(m))}">${memberMascot(m || { mascot:'mo', color: COLORS[0][0] }, { heart: true })}</button><span class="mid" aria-hidden="true">💗</span>
         <button data-ca="boop" aria-label="${esc(pName)}">${p ? memberMascot(p) : mascot('pi', { color: 'color-mix(in srgb,var(--pi) 45%,transparent)' })}</button></div>
     </div>
 
-    ${isIOS && !isStandalone && !ls.get('iosHintOff', 0) ? `<div class="card card-soft" style="margin-top:14px"><div class="install-hint">${mascot('blu', { size: 46 })}<div class="grow"><b>So wird's eine richtige App</b></div>
+    ${isIOS && !isStandalone && !ls.get('iosHintOff', 0) ? `<div class="card card-soft" style="margin-top:14px"><div class="install-hint">${mascot('blu', { size: 46 })}<div class="grow"><b>Als App installieren</b></div>
       <button class="sheet-x" data-ca="iosoff" aria-label="Hinweis ausblenden">${icon('x', 'sm')}</button></div>
       <ol class="small muted" style="margin:10px 0 14px;padding-left:20px;display:grid;gap:6px"><li>Unten deinen Link kopieren.</li><li>In Safari auf <b>Teilen</b> ${icon('share', 'sm')} und „<b>Zum Home-Bildschirm</b>“ tippen.</li><li>Die neue App öffnen und den Link einfügen.</li></ol>
       <button class="btn btn-primary btn-block" data-ca="movecopy">${icon('link', 'sm')}Meinen Link kopieren</button>
-      <p class="tiny faint" style="margin-top:10px">Dieser Link ist nur für dich. Danach bekommst du auch Liebes-Pings als Mitteilung.</p></div>` : ''}
+      <p class="tiny faint" style="margin-top:10px">Dieser Link ist nur für dich. Danach bekommst du auch Mitteilungen.</p></div>` : ''}
 
-    ${!p ? `<div class="card card-tap invite-cta" data-ca="invite" style="margin-top:14px">${mascot('blu', { heart: true })}<div class="grow"><b>Lade ${esc(pName)} ein</b><p class="small muted">Erst zu zweit wird's richtig schön. Link oder QR-Code teilen.</p></div>${icon('r')}</div>` : ''}
+    ${!p ? `<div class="card card-tap invite-cta" data-ca="invite" style="margin-top:14px">${mascot('blu', { heart: true })}<div class="grow"><b>Lade ${esc(pName)} ein</b><p class="small muted">Per Link oder QR-Code.</p></div>${icon('r')}</div>` : ''}
 
     <div class="card" style="margin-top:14px">
-      <div class="card-title">${icon('heart')}Liebes-Ping</div>
+      <div class="card-title">${icon('heart')}Kurzer Gruß</div>
       <div class="ping-card">
-        <button class="ping-btn" data-ca="ping" aria-label="Liebes-Ping an ${esc(pName)} senden">${esc(emo)}</button>
+        <button class="ping-btn" data-ca="ping" aria-label="Gruß an ${esc(pName)} senden">${esc(emo)}</button>
         <div class="grow">
-          <b>${p ? 'Schick ' + esc(pName) + ' ein kleines Herz' : 'Sobald ' + esc(pName) + ' dabei ist, kannst du hier pingen'}</b>
-          <p class="small muted" style="margin-top:2px">${lastIn ? `${esc(firstName(memberById(lastIn.from)))} hat ${esc(fmt.rel(lastIn.at))} an dich gedacht ${esc(lastIn.emoji || '💗')}` : lastOut ? `Dein letzter Ping: ${esc(fmt.rel(lastOut.at))}` : 'Ein Tipp – und auf dem anderen Handy kommt ein Herz an.'}</p>
+          <b>${p ? 'An ' + esc(pName) + ' senden' : 'Geht, sobald ihr beide dabei seid'}</b>
+          <p class="small muted" style="margin-top:2px">${lastIn ? `${esc(firstName(memberById(lastIn.from)))} hat ${esc(fmt.rel(lastIn.at))} an dich gedacht ${esc(lastIn.emoji || '💗')}` : lastOut ? `Zuletzt gesendet: ${esc(fmt.rel(lastOut.at))}` : 'Antippen, und auf dem anderen Handy kommt eine Mitteilung an.'}</p>
         </div>
       </div>
-      <div class="ping-emojis" role="group" aria-label="Ping-Emoji wählen">${PING_EMOJIS.map(e => `<button data-ca-emoji="${e}" aria-pressed="${e === emo}" aria-label="${e}">${e}</button>`).join('')}</div>
+      <div class="ping-emojis" role="group" aria-label="Emoji wählen">${PING_EMOJIS.map(e => `<button data-ca-emoji="${e}" aria-pressed="${e === emo}" aria-label="${e}">${e}</button>`).join('')}</div>
     </div>
 
     <div class="card card-tap" data-ca="days" style="margin-top:14px">
@@ -655,7 +655,7 @@ function renderHome(){
       ${next ? `<div class="countdown"><div class="cd-num">${next.days === 0 ? '<b>🎉</b><span>heute</span>' : `<b>${fmt.num(next.days)}</b><span>${next.days === 1 ? 'Tag' : 'Tage'}</span>`}</div>
         <div class="grow"><b style="font-size:17px">${esc(next.emoji)} ${esc(next.name)}${next.years > 0 ? ` <span class="badge">${next.years}.</span>` : ''}</b><p class="small muted">${esc(fmt.dateLong(next.date))} · ${esc(fmt.inDays(next.days))}</p></div></div>
         ${ups.slice(1, 3).map(d => `<div class="between small" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><span>${esc(d.emoji)} ${esc(d.name)}</span><span class="muted">${esc(fmt.inDays(d.days))}</span></div>`).join('')}`
-      : `<div class="hstack">${mascot('pi', { size: 46 })}<p class="small muted grow">Jahrestag, Geburtstage, euer erstes Date – trag sie ein und ich zähle für euch runter.</p></div>`}
+      : `<div class="hstack">${mascot('pi', { size: 46 })}<p class="small muted grow">Trag Jahrestag, Geburtstage oder Urlaub ein, dann läuft hier der Countdown.</p></div>`}
     </div>
 
     ${slots}
@@ -677,8 +677,8 @@ async function sendPing(btn){
   const ping = { id: uuid(), from: S.myId, at: now, emoji };
   await pull();
   await save('pings', mergeItems(S.state.pings || [], [ping]).filter(x => !x.deleted).sort((a, b) => b.at - a.at).slice(0, 30));
-  const ok = await notify(emoji + ' ' + firstName(me()) + ' denkt an dich', 'Tipp, um zurückzupingen.', 'ping');
-  toast(ok ? 'Ping an ' + firstName(p) + ' ist unterwegs ' + emoji : 'Ping gespeichert ' + emoji);
+  const ok = await notify(emoji + ' ' + firstName(me()) + ' denkt an dich', 'Tippen, um zu antworten.', 'ping');
+  toast(ok ? 'An ' + firstName(p) + ' gesendet ' + emoji : 'Gespeichert ' + emoji);
 }
 function checkIncomingPings(){
   const seen = ls.get('seenPing', 0);
@@ -686,7 +686,7 @@ function checkIncomingPings(){
   if(!inc) return;
   ls.set('seenPing', inc.at);
   if(!seen) return; // beim ersten Laden nicht feiern
-  if(Date.now() - inc.at < 10 * 60e3){ hearts(null, 12, [inc.emoji || '💗', '💕', '💖']); toast((inc.emoji || '💗') + ' ' + firstName(memberById(inc.from)) + ' denkt an dich', 3600); }
+  if(Date.now() - inc.at < 10 * 60e3){ hearts(null, 12, [inc.emoji || '💗', '💕', '💖']); toast((inc.emoji || '') + ' ' + firstName(memberById(inc.from)) + ' denkt an dich', 3600); }
 }
 
 /* ---------- Wichtige Tage (Editor) ---------- */
@@ -695,7 +695,7 @@ function openDays(){
   const b = openSheet(`
     ${list.length ? `<ul class="list">${list.map(d => `<li><button class="row" data-day="${esc(d.id)}"><span class="row-ico">${esc(d.emoji || (d.yearly ? '🎂' : '📌'))}</span>
       <span class="row-main"><b>${esc(d.name)}</b><span class="row-sub">${esc(fmt.date(fmt.parse(d.date), { day:'numeric', month:'long', year:'numeric' }))}${d.yearly ? ' · jedes Jahr' : ''}</span></span><span class="row-end">${icon('pen', 'sm')}</span></button></li>`).join('')}</ul>`
-    : `<div class="empty" style="padding-top:8px">${mascot('mo', { heart: true })}<h3>Noch keine Tage</h3><p>Jahrestag, Geburtstage, Urlaub – ich zähle runter.</p></div>`}
+    : `<div class="empty" style="padding-top:8px">${mascot('mo', { heart: true })}<h3>Noch keine Tage</h3><p>Zum Beispiel Jahrestag, Geburtstage oder Urlaub.</p></div>`}
     <button class="btn btn-primary btn-block" style="margin-top:16px" data-new-day>${icon('plus', 'sm')}Tag hinzufügen</button>`, { title: 'Wichtige Tage' });
   b.querySelector('[data-new-day]').onclick = () => editDay(null);
   b.querySelectorAll('[data-day]').forEach(x => x.onclick = () => editDay(list.find(d => d.id === x.dataset.day)));
@@ -714,14 +714,14 @@ function editDay(d){
   b.querySelectorAll('#dayEm .chip').forEach(c => c.onclick = () => { emoji = c.dataset.e; b.querySelectorAll('#dayEm .chip').forEach(x => x.setAttribute('aria-pressed', x === c)); });
   const f = b.querySelector('#fDay');
   f.onsubmit = async e => { e.preventDefault(); if(!f.name.value.trim() || !f.date.value) return;
-    await upsert('days', { id: d.id, name: f.name.value.trim(), date: f.date.value, yearly: f.yearly.checked, emoji }); toast('Gespeichert 💗'); openDays(); };
+    await upsert('days', { id: d.id, name: f.name.value.trim(), date: f.date.value, yearly: f.yearly.checked, emoji }); toast('Gespeichert'); openDays(); };
   const del = b.querySelector('[data-del]');
   if(del) del.onclick = async () => { await remove('days', d.id); toast('Gelöscht'); openDays(); };
 }
 
 /* ---------- Einladung & Profil ---------- */
 function openInvite(){
-  const b = openSheet(`<p class="muted" style="margin-bottom:16px">Der Link enthält euren geheimen Schlüssel. Teil ihn nur mit deinem Schatz.</p>${inviteBlock()}`, { title: 'Einladen 💌' });
+  const b = openSheet(`<p class="muted" style="margin-bottom:16px">Der Link enthält euren geheimen Schlüssel. Gib ihn nur deinem Partner oder deiner Partnerin.</p>${inviteBlock()}`, { title: 'Einladen' });
   drawQR(b.querySelector('#qrBox'));
 }
 async function copyText(t, msg){
@@ -731,14 +731,14 @@ async function copyText(t, msg){
 const copyInvite = () => copyText(inviteLink(), 'Link kopiert 💌');
 function openMove(){
   const b = openSheet(`<p class="muted">Mit diesem Link bist du auf einem anderen Gerät sofort wieder du, mit deinen Kalendern und deinem privaten Zyklus-Schlüssel.</p>
-    <div class="card card-soft" style="margin:16px 0"><b>Nur für dich</b><p class="small muted">Schick ihn niemandem, auch nicht deinem Schatz. Für deinen Schatz gibt es den Einladungslink.</p></div>
+    <div class="card card-soft" style="margin:16px 0"><b>Nur für dich</b><p class="small muted">Schick ihn niemandem, auch nicht deinem Partner oder deiner Partnerin. Dafür gibt es den Einladungslink.</p></div>
     <button class="btn btn-primary btn-block" data-ca="movecopy2">${icon('link', 'sm')}Meinen Link kopieren</button>
     <p class="hint">Schick ihn dir z. B. per AirDrop oder leg ihn kurz in deine Notizen. Auf dem neuen Gerät öffnen oder einfügen.</p>`, { title: 'Auf ein anderes Gerät' });
   b.querySelector('[data-ca=movecopy2]').onclick = e => { e.stopPropagation(); copyText(moveLink(), 'Dein Link ist kopiert 🔐'); };
 }
 async function eraseAll(){
   if(!await confirmSheet('Alles wird <b>für euch beide</b> vom Server gelöscht: Kalender, Zyklus, Listen, Rezepte, Nachrichten. Das lässt sich nicht rückgängig machen.', { title: 'Alles endgültig löschen?', ok: 'Weiter', danger: true })) return;
-  if(!await confirmSheet('Wirklich alles löschen? Auch ' + esc(partner() ? firstName(partner()) : 'dein Schatz') + ' verliert dann alle Daten.', { title: 'Letzte Frage', ok: 'Endgültig löschen', danger: true })) return;
+  if(!await confirmSheet('Wirklich alles löschen? Auch ' + esc(partner() ? firstName(partner()) : 'die andere Person') + ' verliert dann alle Daten.', { title: 'Letzte Frage', ok: 'Endgültig löschen', danger: true })) return;
   let ok = false; try{ ok = (await api('/group/' + encodeURIComponent(S.id), { method: 'DELETE' })).ok; }catch(e){}
   if(!ok){ toast('Das hat nicht geklappt. Bist du online?', 4000); return; }
   wipeLocal(); onbWelcome(); toast('Alles gelöscht.');
@@ -749,9 +749,9 @@ async function shareInvite(){
 function editSince(){
   const set = S.state.settings || {};
   const b = openSheet(`<form id="fSince"><label class="field"><span>Zusammen seit</span><input class="input" type="date" name="since" max="${fmt.iso(new Date())}" value="${esc(set.since || '')}"></label>
-    <p class="hint">Daraus zähle ich eure Tage und erinnere an den Jahrestag.</p><button class="btn btn-primary btn-block" style="margin-top:20px">Speichern</button></form>`, { title: 'Euer Tag 💞' });
+    <p class="hint">Daraus zähle ich eure Tage und erinnere an den Jahrestag.</p><button class="btn btn-primary btn-block" style="margin-top:20px">Speichern</button></form>`, { title: 'Jahrestag' });
   const f = b.querySelector('#fSince');
-  f.onsubmit = async e => { e.preventDefault(); await save('settings', Object.assign({}, S.state.settings || {}, { since: f.since.value })); closeSheet(); toast('Gespeichert 💗'); };
+  f.onsubmit = async e => { e.preventDefault(); await save('settings', Object.assign({}, S.state.settings || {}, { since: f.since.value })); closeSheet(); toast('Gespeichert'); };
 }
 function editName(){
   const m = me(); if(!m) return;
@@ -770,7 +770,7 @@ function renderMore(){
   if(isIOS && !isStandalone) pushRow = `<p class="small muted">Leg die App erst auf den Home-Bildschirm (Safari → Teilen → „Zum Home-Bildschirm“). Danach kannst du hier Mitteilungen einschalten.</p>`;
   else if(!pushSupported()) pushRow = `<p class="small muted">Mitteilungen gehen in diesem Browser leider nicht.</p>`;
   else if(Notification.permission === 'denied') pushRow = `<p class="small muted">Mitteilungen sind blockiert. Erlaube sie in den Geräte-Einstellungen für diese App.</p>`;
-  else pushRow = `<label class="between"><span><b>Liebes-Pings & Neuigkeiten</b><span class="row-sub">Nur allgemeine Texte – nie Inhalte.</span></span><input type="checkbox" class="toggle" data-ca="push" ${pushOn() ? 'checked' : ''} aria-label="Mitteilungen"></label>`;
+  else pushRow = `<label class="between"><span><b>Grüße, Dates und Neuigkeiten</b><span class="row-sub">Nur allgemeine Texte – nie Inhalte.</span></span><input type="checkbox" class="toggle" data-ca="push" ${pushOn() ? 'checked' : ''} aria-label="Mitteilungen"></label>`;
 
   el.innerHTML = `
     <div class="card profile">${memberMascot(m, { heart: true })}<div class="grow"><p class="tiny muted">Das bist du</p><b style="font-size:20px" class="serif">${esc(firstName(m))}</b></div>
@@ -781,10 +781,10 @@ function renderMore(){
     <h3 class="section-title">Ihr zwei</h3>
     <ul class="list">
       <li>${p ? `<div class="row"><span class="row-ico" style="background:transparent">${memberMascot(p, { size: 34 })}</span><span class="row-main"><b>${esc(p.name)}</b><span class="row-sub">dabei seit ${esc(fmt.date(p.joined || p.at, { day:'numeric', month:'long', year:'numeric' }))}</span></span><span class="row-end">💗</span></div>`
-        : `<button class="row" data-ca="invite"><span class="row-ico">💌</span><span class="row-main"><b>${esc(set.partnerName || 'Dein Schatz')} fehlt noch</b><span class="row-sub">Einladung senden</span></span><span class="row-end">${icon('r', 'sm')}</span></button>`}</li>
+        : `<button class="row" data-ca="invite"><span class="row-ico">💌</span><span class="row-main"><b>${esc(set.partnerName || 'Noch nicht dabei')} fehlt noch</b><span class="row-sub">Einladung senden</span></span><span class="row-end">${icon('r', 'sm')}</span></button>`}</li>
       <li><button class="row" data-ca="since"><span class="row-ico">💞</span><span class="row-main"><b>Zusammen seit</b><span class="row-sub">${set.since ? esc(fmt.date(fmt.parse(set.since), { day:'numeric', month:'long', year:'numeric' })) : 'Noch nicht eingetragen'}</span></span><span class="row-end">${icon('r', 'sm')}</span></button></li>
       <li><button class="row" data-ca="days"><span class="row-ico">${icon('gift', 'sm')}</span><span class="row-main"><b>Wichtige Tage</b><span class="row-sub">${items('days').length} eingetragen</span></span><span class="row-end">${icon('r', 'sm')}</span></button></li>
-      <li><button class="row" data-ca="invite"><span class="row-ico">${icon('qr', 'sm')}</span><span class="row-main"><b>Einladungslink & QR-Code</b><span class="row-sub">Für deinen Schatz</span></span><span class="row-end">${icon('r', 'sm')}</span></button></li>
+      <li><button class="row" data-ca="invite"><span class="row-ico">${icon('qr', 'sm')}</span><span class="row-main"><b>Einladungslink & QR-Code</b><span class="row-sub">Zum Verbinden des zweiten Handys</span></span><span class="row-end">${icon('r', 'sm')}</span></button></li>
       <li><button class="row" data-ca="move"><span class="row-ico">📲</span><span class="row-main"><b>Auf ein anderes Gerät</b><span class="row-sub">Dein persönlicher Umzugslink</span></span><span class="row-end">${icon('r', 'sm')}</span></button></li>
     </ul>
 
@@ -798,13 +798,13 @@ function renderMore(){
 
     <button class="btn btn-danger btn-block" style="margin-top:26px" data-ca="logout">${icon('logout', 'sm')}Abmelden & Daten auf diesem Gerät löschen</button>
     <button class="btn btn-ghost btn-block" style="margin-top:8px;color:var(--danger)" data-ca="erase">Alles endgültig vom Server löschen</button>
-    <p class="center tiny faint" style="margin-top:16px">Couple-App ${VERSION} · mit 💗 gemacht</p>`;
+    <p class="center tiny faint" style="margin-top:16px">Couple-App ${VERSION}</p>`;
 }
 async function logout(){
-  const ok = await confirmSheet('Die Verbindung und alle Daten werden <b>nur auf diesem Gerät</b> gelöscht. Dein Schatz behält alles.<br><br><b>Vorher sichern:</b> Unter „Auf ein anderes Gerät“ findest du deinen persönlichen Link. Nur mit ihm kommen auch deine Kalender-Links und deine privaten Zyklus-Notizen zurück.', { title: 'Abmelden?', ok: 'Abmelden', danger: true });
+  const ok = await confirmSheet('Die Verbindung und alle Daten werden <b>nur auf diesem Gerät</b> gelöscht. Auf dem anderen Handy bleibt alles erhalten.<br><br><b>Vorher sichern:</b> Unter „Auf ein anderes Gerät“ findest du deinen persönlichen Link. Nur mit ihm kommen auch deine Kalender-Links und deine privaten Zyklus-Notizen zurück.', { title: 'Abmelden?', ok: 'Abmelden', danger: true });
   if(!ok) return;
   if(pushOn()) try{ await api('/push/' + encodeURIComponent(S.id) + '/' + encodeURIComponent(S.myId), { method:'DELETE' }); }catch(e){}
-  wipeLocal(); onbWelcome(); toast('Abgemeldet. Bis bald 💗');
+  wipeLocal(); onbWelcome(); toast('Abgemeldet.');
 }
 
 /* ---------- Klick-Delegation (Kern) ---------- */
@@ -821,7 +821,7 @@ document.addEventListener('click', e => {
     if(v === 'cancel'){ wipeLocal(); return onbWelcome(); }
   }
   if(t.dataset.goto){ e.preventDefault(); return go(t.dataset.goto); }
-  if(t.dataset.caClaim){ S.myId = t.dataset.caClaim; persist(); buildApp(); toast('Willkommen zurück, ' + firstName(me()) + ' 💗'); return; }
+  if(t.dataset.caClaim){ S.myId = t.dataset.caClaim; persist(); buildApp(); toast('Willkommen zurück, ' + firstName(me()) + ''); return; }
   if(t.dataset.caEmoji){ ls.set('pingEmoji', t.dataset.caEmoji); renderHome(); return; }
   if(t.dataset.caColor){ const m = me(); if(m) upsert('members', Object.assign({}, m, { color: t.dataset.caColor })).then(() => {}); return; }
   const a = t.dataset.ca;
@@ -845,7 +845,7 @@ document.addEventListener('change', e => {
   if(e.target.dataset && e.target.dataset.ca === 'push'){ e.target.checked ? enablePush() : disablePush(); }
 });
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && sheetOpen()) closeSheet(); });
-document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#syncDot')){ pull().then(s => toast(s === 'ok' ? 'Alles synchron 💗' : s === 'locked' ? 'Zugriff verweigert' : 'Gerade offline – ich versuch\'s weiter')); } });
+document.addEventListener('click', e => { if(e.target.closest && e.target.closest('#syncDot')){ pull().then(s => toast(s === 'ok' ? 'Alles synchron' : s === 'locked' ? 'Zugriff verweigert' : 'Gerade offline – ich versuch\'s weiter')); } });
 
 /* ---------- Re-Render bei Änderungen ---------- */
 on('change', keys => {
@@ -875,7 +875,7 @@ async function boot(){
   if(!S.myId){ await pull(); return onbJoin(); }
   try{ await ensureKey(); }catch(e){}
   buildApp();
-  if(ls.get('welcomeBack', 0)){ ls.del('welcomeBack'); toast('Willkommen zurück, ' + firstName(me()) + ' 💗'); }
+  if(ls.get('welcomeBack', 0)){ ls.del('welcomeBack'); toast('Willkommen zurück, ' + firstName(me()) + ''); }
   const st = await pull();
   if(st === 'locked') toast('Zugriff verweigert – stimmt der Einladungslink noch?', 5000);
   checkIncomingPings();

@@ -85,6 +85,16 @@
 .cy-mini .cy-ico .i{width:26px;height:26px}
 .cy-mini b{display:block;font-family:var(--font-serif);font-size:19px;font-weight:600;line-height:1.2}
 .cy-mini .row-sub{margin-top:2px}
+.cy-lh{display:flex;align-items:flex-end;gap:16px;margin-bottom:14px}
+.cy-lt{font-size:23px;line-height:1.2;margin:0}
+.cy-meter{display:flex;gap:5px;margin:9px 0 5px}
+.cy-meter i{flex:1;height:9px;border-radius:9px;background:var(--line)}
+.cy-lage{--lc:#2f9e63}.cy-lage[data-lv="2"]{--lc:#c9a019}.cy-lage[data-lv="3"]{--lc:#e08a1e}.cy-lage[data-lv="4"]{--lc:#dd5a2b}.cy-lage[data-lv="5"]{--lc:#d22f3f}
+.cy-meter i.on{background:var(--lc)}
+.cy-lq{font-size:18px;line-height:1.4;font-weight:600;text-wrap:pretty}
+.cy-dd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.cy-dd b{display:block;font-size:14px;margin-bottom:4px}.cy-dd b.ok{color:var(--ok)}.cy-dd b.no{color:var(--danger)}
+.cy-dd p{font-size:15px;line-height:1.35;margin-top:6px;overflow-wrap:break-word;hyphens:auto}
 .cy-setup .cy-duo{margin-bottom:12px}
 .cy-setup .cy-duo .mascot{width:96px}
 .cy-num{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -98,21 +108,78 @@
   const MOODS = ['😊','🙂','😐','😔','😣','😡'];
   const TAGS = ['verliebt','energiegeladen','sensibel','gereizt'];
   const FLOWS = [['leicht','💧'],['mittel','💧💧'],['stark','💧💧💧']];
-  const DEF_SHARE = { period:true, phases:true, fertile:false, symptoms:false, mood:true };
+  const DEF_SHARE = { fun:true, period:true, phases:true, fertile:false, symptoms:false, mood:true };
   const PH = {
-    men:{ s:'Wärmflasche & Tee bereithalten 💗', n:'Menstruation', e:'🌹', me:'Dein Körper erneuert sich. Wärme, Ruhe und gutes Essen tun vielen jetzt gut.',
-          pa:n => `Wärmflasche, Tee, Schokolade – frag, was ${n} guttut. Vielleicht übernimmst du heute das Kochen.` },
-    fol:{ s:'Gute Zeit für ein Date ✨', n:'Follikelphase', e:'🌱', me:'Die Energie steigt meist wieder – gute Zeit für Neues, Sport und Pläne.',
-          pa:() => 'Die Energie kommt oft zurück – wie wär\'s mit einem Date oder etwas Neuem zu zweit?' },
-    ovu:{ s:'Ein Kompliment kommt gut an', n:'Eisprung', e:'🌸', me:'Rund um den Eisprung fühlen sich viele besonders wohl und energiegeladen.',
-          pa:() => 'Viele fühlen sich jetzt besonders wohl in ihrer Haut – ein ehrliches Kompliment kommt gut an.' },
-    lut:{ s:'Etwas mehr Geduld und Kuscheln', n:'Lutealphase', e:'🌙', me:'Der Körper fährt etwas runter. Plane Pausen ein und sei lieb zu dir.',
-          pa:() => 'Etwas mehr Geduld und Kuscheln. Kleine Gesten wirken jetzt Wunder.' },
-    pms:{ s:'Snacks & Kuscheln bereithalten 🍫', n:'Lutealphase', e:'🍫', me:'Kurz vor der Periode: Schlaf, Snacks und Gemütlichkeit sind ausdrücklich erlaubt.',
-          pa:() => 'Etwas mehr Geduld und Kuscheln. Snacks bereitstellen, Pläne locker halten.' },
-    late:{ s:'Einfach da sein 💗', n:'Periode erwartet', e:'⏳', me:'Stress, Reisen oder Krankheit können den Zyklus verschieben. Wenn du unsicher bist, hilft ein Test oder deine Ärztin.',
-          pa:() => 'Einfach da sein, nicht drängeln und fragen, was gerade hilft 💗' }
+    men:{ s:'Wärme und Ruhe helfen oft', n:'Menstruation', e:'🌹', me:'Wärme, Ruhe und leichte Bewegung helfen vielen gegen Krämpfe.',
+          pa:n => `Viele haben jetzt Schmerzen und sind müde. Frag ${n}, was gerade hilft, und nimm im Haushalt etwas ab.` },
+    fol:{ s:'Die Energie steigt meist wieder', n:'Follikelphase', e:'🌱', me:'Die Energie steigt meist wieder – gute Zeit für Neues, Sport und Pläne.',
+          pa:() => 'Die Energie kommt meist zurück. Gute Zeit, um etwas zu unternehmen.' },
+    ovu:{ s:'Viele fühlen sich jetzt am fittesten', n:'Eisprung', e:'🌸', me:'Rund um den Eisprung fühlen sich viele besonders wohl und energiegeladen.',
+          pa:() => 'Viele fühlen sich jetzt am fittesten. In diesen Tagen ist eine Schwangerschaft am wahrscheinlichsten.' },
+    lut:{ s:'Die Energie lässt oft etwas nach', n:'Lutealphase', e:'🌙', me:'Die Energie lässt bei vielen etwas nach. Plan ruhig Pausen ein.',
+          pa:() => 'Die Energie lässt bei vielen etwas nach. Den Kalender besser nicht zu voll packen.' },
+    pms:{ s:'PMS ist jetzt möglich', n:'Lutealphase', e:'🍫', me:'Kurz vor der Periode sind Müdigkeit, Heißhunger und Gereiztheit häufig. Genug Schlaf hilft.',
+          pa:() => 'Kurz vor der Periode sind Müdigkeit und Gereiztheit häufig. Nimm es nicht persönlich.' },
+    late:{ s:'Etwas später als berechnet', n:'Periode erwartet', e:'⏳', me:'Stress, Reisen oder Krankheit können den Zyklus verschieben. Wenn du unsicher bist, hilft ein Test oder deine Ärztin.',
+          pa:() => 'Verschiebungen sind normal und haben viele Gründe. Setz niemanden unter Druck.' }
   };
+  /* ---------- Lagebericht: die Phase für den Partner, nicht ganz ernst ----------
+     Regeln: Der Witz geht auf den, der liest. Nur aus Daten, die freigegeben sind. Abschaltbar von beiden. Bei „überfällig“ keine Witze. */
+  const LAGE = {
+    men1:{ lv:5, t:'Alarmstufe Rot', e:'🚨',
+      s:n => ['Vorsicht ist geboten. Keine hektischen Bewegungen, keine steilen Thesen.','Diskussionen werden heute nicht gewonnen. Zumindest nicht von dir.',`Die Fernbedienung gehört heute ${n}. Das war schon immer so.`,`Wenn ${n} sagt, es ist nichts, dann ist etwas. Tee kochen, nicht nachbohren.`,'Du hast heute zwei Aufgaben: Wärmflasche und Klappe halten.'],
+      d:['Wärmflasche machen, ungefragt','Schokolade in Griffweite legen','Kochen, ohne nach dem Gericht zu fragen','Müll rausbringen und es nicht erwähnen','Den Film aussuchen lassen'],
+      x:['„Hast du deine Tage?“ fragen','„Entspann dich mal“ sagen','Das letzte Stück Schokolade essen','Einen Männerschnupfen anmelden','„So schlimm kann das nicht sein“ sagen'] },
+    men2:{ lv:3, t:'Langsame Entwarnung', e:'🟠',
+      s:() => ['Das Gröbste ist oft durch. Den Helm trotzdem noch in Reichweite halten.','Vorsichtiges Annähern ist wieder möglich. Hände bitte sichtbar.','Erste Witze sind erlaubt. Teste mit einem kleinen.','Die Lage ist stabil, der Schokoladenvorrat vermutlich nicht.'],
+      d:['Schokolade nachkaufen','Fragen, ob du etwas mitbringen sollst','Die Wärmflasche weiter anbieten','Einfach mal die Spülmaschine ausräumen'],
+      x:['Zu früh „Na, wieder gut?“ fragen','Die Serie allein weiterschauen','Den Haushalt als erledigt betrachten','Eine Bilanz der letzten Tage ziehen'] },
+    fol:{ lv:1, t:'Freie Fahrt', e:'🟢',
+      s:() => ['Entwarnung. Du darfst wieder normal atmen.','Gute Woche für heikle Themen, etwa den neuen Fernseher.','Beste Bedingungen. Bitte trotzdem nicht übermütig werden.','Die Sonne scheint. Nutz das, das Wetter bleibt nicht so.'],
+      d:['Etwas unternehmen','Das Date planen, das du seit Wochen ankündigst','Heikle Fragen jetzt stellen','Das Regal endlich aufhängen'],
+      x:['Dich an diesen Zustand gewöhnen','Glauben, es läge nur an dir','Das Zeitfenster auf dem Sofa verschlafen','Die Schwiegereltern spontan einladen'] },
+    ovu:{ lv:1, t:'Hochdruckgebiet', e:'☀️',
+      s:() => ['Beste Laune möglich. Wer jetzt kein Kinderzimmer plant, plant bitte etwas anderes.','Höchste Trefferquote des Monats. Das ist je nach Plan super oder eine Warnung.','Sonnig mit Aussicht auf Nachwuchs. Bitte vorher absprechen.'],
+      d:['Duschen','Vorher über Verhütung oder Kinderwunsch reden','Ein ehrliches Kompliment machen'],
+      x:['Diese App für Verhütung halten','„Wird schon nichts passieren“ sagen','Jetzt das Aquarium putzen'] },
+    lut:{ lv:2, t:'Ruhe vor dem Sturm', e:'🟡',
+      s:() => ['Noch ist alles ruhig. Das ist die Phase, in der kluge Leute Vorräte anlegen.','Leichte Bewölkung. Kein Grund zur Panik, aber räum schon mal deine Socken weg.','Alles gut. Noch.'],
+      d:['Schokolade einkaufen, jetzt','Offene Versprechen einlösen','Socken wegräumen','Wärmflasche suchen, bevor du sie brauchst'],
+      x:['Große Partys zusagen, ohne zu fragen','„Ich mach das morgen“ sagen','Den Jahrestag vergessen'] },
+    pms:{ lv:4, t:'Sturmwarnung', e:'⛈️',
+      s:n => ['Es zieht sich zu. Wähle deine Worte, als stünden sie morgen in der Zeitung.','Auch dein Atmen kann heute zu laut sein. Nimm es nicht persönlich.','Die richtige Antwort lautet: „Du hast recht.“ Die Frage ist egal.',`${n} hat Hunger, auch wenn das Gegenteil behauptet wird.`,'Falls du dich fragst, ob du etwas falsch gemacht hast: Entschuldige dich vorsorglich.'],
+      d:['Snacks bereitstellen und zurücktreten','Zuhören, ohne Lösungen anzubieten','Pommes für zwei bestellen, auch wenn nur du welche willst','Früh ins Bett gehen lassen'],
+      x:['„Kriegst du deine Tage?“ fragen','Kritik am Essen üben','„Beruhig dich“ sagen','Logisch argumentieren','Leise seufzen'] }
+  };
+  const lageKey = (M, pp) => pp === 'men' ? (M.day <= 2 ? 'men1' : 'men2') : pp;
+  const funPref = () => { try{ return localStorage.getItem('ca.cyfun') !== '0'; }catch(e){ return true; } };
+  // Welche Phase darf der Partner im Lagebericht sehen? null = keiner
+  function lagePhase(M, sh){
+    if(!M.last || preg().active) return null;
+    if(sh.phases) return partnerPhase(M, sh);
+    if(sh.period) return M.last._open ? 'men' : M.late > 0 ? 'late' : null;
+    return null;
+  }
+  const tagNr = iso => Math.round(C.fmt.parse(iso).getTime() / 864e5);
+  // Eigener Wurm mit Schutzausrüstung
+  function wurm(lv, size){
+    const m = C.memberMascot(isOwner() ? (C.partner || null) : C.me, { size });
+    const helm = '<path d="M6 30C6-8 94-8 94 30z" fill="#f5b82e"/><path d="M44 1h12v29H44z" fill="#ffd66b"/><rect x="1" y="26" width="98" height="8" rx="4" fill="#dc9a12"/>';
+    const brille = '<path d="M20 35h28v9a14 14 0 0 1-28 0zM52 35h28v9a14 14 0 0 1-28 0z" fill="#1d1420"/><path d="M8 38h84" stroke="#1d1420" stroke-width="4"/><path d="M26 40l7 0M58 40l7 0" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>';
+    return m.replace('</svg>', (lv >= 4 ? helm : lv === 1 ? brille : '') + '</svg>');
+  }
+  function lageCard(M, pp, on, preview){
+    const n = tagNr(M.t);
+    if(pp === 'late') return `<div class="card cy-lage"><div class="card-title">Lagebericht</div><h3 class="cy-lt">Heute ohne Witze</h3><p>Die Periode ist etwas später dran als berechnet. Das ist normal und hat viele Gründe. Sei einfach da und mach keinen Druck.</p></div>`;
+    const L = LAGE[lageKey(M, pp)], lines = L.s(on), pick = (a, k) => a[(n * k) % a.length];
+    const d1 = pick(L.d, 1), d2 = L.d[(n + 1) % L.d.length], x1 = pick(L.x, 1), x2 = L.x[(n + 1) % L.x.length];
+    return `<div class="card cy-lage" data-lv="${L.lv}"><div class="card-title">Lagebericht${preview ? '' : '<span class="end"><button class="btn btn-ghost btn-sm" data-cy="funoff">Sachlich anzeigen</button></span>'}</div>
+      <div class="cy-lh">${wurm(L.lv, 74)}<div class="grow"><h3 class="cy-lt">${esc(L.t)} ${L.e}</h3>
+        <div class="cy-meter" role="img" aria-label="Stufe ${L.lv} von 5">${[1,2,3,4,5].map(i => `<i class="${i <= L.lv ? 'on' : ''}"></i>`).join('')}</div><p class="tiny muted">Stufe ${L.lv} von 5</p></div></div>
+      <p class="cy-lq">${esc(pick(lines, 1))}</p>
+      <div class="cy-dd"><div><b class="ok">Machen</b><p>${esc(d1)}</p><p>${esc(d2)}</p></div><div><b class="no">Lassen</b><p>${esc(x1)}</p><p>${esc(x2)}</p></div></div>
+      <p class="tiny faint" style="margin-top:12px">Nicht ganz ernst gemeint. Wie es ${esc(on)} wirklich geht, weiß nur ${esc(on)}.</p></div>`;
+  }
   const BABY = { 4:['Mohnsamen','✨'],5:['Sesamkorn','✨'],6:['Linse','🫘'],7:['Heidelbeere','🫐'],8:['Himbeere','🍓'],9:['Kirsche','🍒'],
     10:['Erdbeere','🍓'],11:['Feige','🍇'],12:['Limette','🍋'],13:['Pfirsich','🍑'],14:['Zitrone','🍋'],15:['Apfel','🍎'],16:['Avocado','🥑'],
     17:['Birne','🍐'],18:['Paprika','🫑'],19:['Mango','🥭'],20:['Banane','🍌'],21:['Karotte','🥕'],22:['Granatapfel','🍎'],23:['Grapefruit','🍊'],
@@ -122,15 +189,15 @@
   const EIN = ['Mohnsamen','Sesamkorn','Pfirsich','Apfel','Granatapfel','Maiskolben','Blumenkohl','Salatkopf','Brokkoli','Butternut-Kürbis','Chinakohl','Hokkaido-Kürbis','Römersalat','Mangold','Kürbis'];
   const wie = n => 'so groß wie ' + (EIN.includes(n) ? 'ein ' : 'eine ') + n;
   const PNOTES = [
-    [8,  'Alles ist neu und aufregend. Gönn dir Ruhe, wann immer du sie brauchst.', 'Sei da, hör zu und nimm im Alltag kleine Dinge ab – das zählt jetzt am meisten.'],
+    [8,  'Übelkeit und Müdigkeit sind jetzt häufig. Ruh dich aus, wenn du es brauchst.', 'Sei da, hör zu und nimm im Alltag kleine Dinge ab – das zählt jetzt am meisten.'],
     [13, 'Viele sind jetzt oft müde – kleine Pausen sind völlig okay.', 'Snacks griffbereit, starke Gerüche meiden und viel Verständnis für Müdigkeit.'],
     [17, 'Für viele beginnt jetzt eine leichtere Zeit. Vielleicht ein kleiner Ausflug zu zweit?', 'Plant etwas Schönes zusammen – zum Beispiel ein Babymoon-Wochenende.'],
     [22, 'Bald spürst du vielleicht erste Bewegungen 🦋', 'Leg ruhig öfter mal die Hand auf den Bauch – bald spürst du vielleicht etwas.'],
     [27, 'Halbzeit geschafft! Zeit für Namensideen?', 'Sammelt Namensideen – jeder darf drei Favoriten nennen.'],
-    [31, 'Drittes Trimester – gönn dir Pausen und bequeme Kissen.', 'Massagen für Rücken und Füße sind jetzt Gold wert.'],
+    [31, 'Drittes Trimester: Pausen und ein gutes Kissen helfen beim Schlafen.', 'Massagen für Rücken und Füße sind jetzt Gold wert.'],
     [35, 'Kliniktasche, Kinderzimmer, Kurse – Schritt für Schritt.', 'Packt gemeinsam die Kliniktasche und klärt den Weg zur Klinik.'],
-    [39, 'Jetzt heißt es: ausruhen, nesten, vorfreuen.', 'Handy laut, Tank voll – und ganz viel Ruhe ausstrahlen.'],
-    [99, 'Euer Baby kommt, wenn es so weit ist 💗', 'Ablenkung tut gut: Spaziergänge, Filme, ganz viel gemeinsame Zeit.']
+    [39, 'Jetzt heißt es: ausruhen, nesten, vorfreuen.', 'Handy laut, Tank voll, Weg zur Klinik klar.'],
+    [99, 'Nur wenige Kinder kommen genau am errechneten Termin.', 'Ablenkung tut gut: Spaziergänge, Filme, ganz viel gemeinsame Zeit.']
   ];
   const DISC = 'Schätzung – keine Verhütungsmethode und kein ärztlicher Rat.';
 
@@ -285,7 +352,7 @@
     const m = C.memberById(o); return m && !m.deleted ? m : null;
   }
   const isOwner = () => { const o = ownerMember(); return !!(o && C.me && o.id === C.me.id); };
-  const partnerName = () => C.partner ? C.firstName(C.partner) : ((C.state.settings || {}).partnerName || 'dein Schatz');
+  const partnerName = () => C.partner ? C.firstName(C.partner) : ((C.state.settings || {}).partnerName || 'die andere Person');
   const svgI = d => `<svg class="i" viewBox="0 0 24 24">${d}</svg>`;
   const ICON_GEAR = svgI('<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/>');
   const ICON_EYE = svgI('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>');
@@ -375,7 +442,7 @@
     }
     return M.inNext === 0 ? 'heute' : C.fmt.inDays(M.inNext);
   }
-  const lateTxt = n => n === 1 ? 'seit gestern' : `seit ${tage(n)}`;
+  const lateTxt = n => n === 1 ? 'seit gestern' : `seit ${n} Tagen`;
   // „Periode in 4 Tagen“ / „Periode seit 2 Tagen erwartet“
   function ownerHead(M){
     if(M.last._open) return `Tag ${M.day} deiner Periode`;
@@ -485,7 +552,7 @@
     return `<div class="card card-hero cy-setup center" style="padding:24px 20px">
       <div class="cy-duo">${C.mascot('pi', { heart: true, cls: 'sway' })}<span class="cy-mid">🌸</span>${C.mascot('mo', { cls: 'sway' })}</div>
       <h3 class="cy-headline">Euer Zyklus-Kompass</h3>
-      <p class="cy-sub" style="max-width:320px;margin:6px auto 0">Periode, Stimmung und gute Tage im Blick – damit ihr beide wisst, was gerade los ist. Ganz ohne Rätselraten.</p>
+      <p class="cy-sub" style="max-width:320px;margin:6px auto 0">Periode, Phase und Stimmung eintragen, damit ihr beide wisst, was gerade los ist. Ganz ohne Rätselraten.</p>
       <button class="btn btn-primary btn-block" style="margin-top:18px" data-cy="setup">${C.icon('drop','sm')}Ich tracke meinen Zyklus</button>
       <p class="tiny" style="margin-top:12px;color:color-mix(in srgb,var(--ink) 65%,transparent)">Nur wer den Zyklus einrichtet, trägt ein. ${esc(pn)} sieht nur das, was du freigibst.</p>
     </div>
@@ -505,7 +572,7 @@
     else if(!M.last){
       h += `<div class="card card-hero cy-hero"><div class="cy-duo">${C.memberMascot(C.me, { heart: true, cls:'sway' })}</div>
         <h3 class="cy-headline">Wann hat deine letzte Periode begonnen?</h3>
-        <p class="cy-sub">Dann kann ich deinen Zyklus schätzen. Je mehr du einträgst, desto genauer wird's.</p>
+        <p class="cy-sub">Daraus wird dein Zyklus geschätzt. Je mehr du einträgst, desto genauer wird es.</p>
         <div class="btn-row"><button class="btn btn-primary" data-cy="start">Hat heute begonnen</button><button class="btn btn-line" data-cy="addper">Datum wählen</button></div></div>`;
     } else {
       const ph = PH[M.phase];
@@ -548,7 +615,8 @@
     h += `<h3 class="section-title">Für ${esc(pn)}<span class="end">${C.partner ? `<button class="btn btn-ghost btn-sm" data-cy="preview">${ICON_EYE}Vorschau</button>` : ''}</span></h3>
       <div class="card cy-share" style="padding:6px 14px"><p class="small muted" style="padding:10px 4px 6px">Was du hier ausschaltest, zeigt die App ${esc(pn)} nicht an. Periode, Phasen und fruchtbare Tage liegen dabei Ende-zu-Ende verschlüsselt bei euch beiden. Symptome und Stimmung verschlüsselt die App zusätzlich mit deinem privaten Schlüssel, solange du sie nicht teilst.</p>
       ${sw('period','🌹','Periode & Vorhersage','Tag der Periode, nächster Termin')}
-      ${sw('phases','🌙','Zyklusphase & Tipps','Phase plus liebe Tipps für ' + esc(pn))}
+      ${sw('phases','🌙','Zyklusphase & Tipps','Aktuelle Phase mit kurzer Erklärung')}
+      ${sw('fun','🚨','Lustiger Lagebericht','Zeigt ' + esc(pn) + ' die Phase mit Warnstufe und Humor')}
       ${sw('mood','😊','Stimmung','Deine Stimmung von heute')}
       ${sw('symptoms','🤕','Symptome','Krämpfe, Kopfschmerzen & Co.')}
       ${sw('fertile','🌸','Fruchtbare Tage','Fruchtbares Fenster & Eisprung')}
@@ -560,7 +628,7 @@
     return h;
   }
 
-  function viewPartner(M, sh){
+  function viewPartner(M, sh, preview){
     const o = ownerMember(), on = C.firstName(o), pg = preg();
     if(pg.active){
       if(pg.share) return pregView(pg, false) + `<p class="cy-disc">${DISC}</p>`;
@@ -569,15 +637,17 @@
     if(!sh.period && !sh.phases && !sh.mood && !sh.symptoms && !sh.fertile) return nothingShared(o);
     let h = '';
     const view = { period: sh.period, phases: sh.phases, fertile: sh.fertile, symptoms: sh.symptoms, mood: sh.mood };
+    const lp = sh.fun ? lagePhase(M, sh) : null, fun = lp && (preview || funPref());
+    if(fun) h += lageCard(M, lp, on, preview);
     if(M.last && (sh.period || sh.phases || sh.fertile)){
       const pp = partnerPhase(M, sh), ph = PH[pp];
       let head, sub = '';
       if(sh.period){
         head = partnerHead(M, on);
-        sub = M.last._open ? 'Zeit für extra viel Fürsorge 💗' : `ca. ${fd(M.next)}`;
+        sub = M.last._open ? `voraussichtlich noch bis ${fd(add(M.last.date, Math.max(M.per, M.day) - 1))}` : `ca. ${fd(M.next)}`;
       } else head = `${on} ist in der ${pp === 'late' ? 'Lutealphase' : ph.n}`;
       if(sh.fertile && M.fertileNow && !M.last._open) sub = (sub ? sub + ' · ' : '') + 'gerade fruchtbare Tage';
-      h += `<div class="card card-hero cy-hero">
+      h += `<div class="card card-hero cy-hero"${fun ? ' style="margin-top:14px"' : ''}>
         <p class="cy-kick">${ph.e} ${esc(sh.phases ? (pp === 'late' ? 'Lutealphase' : ph.n) : 'Zyklus')}</p>
         ${sh.phases ? `<div class="cy-ringbox">${ring(M, view)}<div class="cy-ringc"><small>Zyklustag</small><b>${M.day}</b><span>${C.memberMascot(o, { size: 34 })}</span></div></div>` : `<div class="cy-duo">${C.memberMascot(o, { heart: true, cls:'sway' })}</div>`}
         <h3 class="cy-headline">${esc(head)}</h3>${sub ? `<p class="cy-sub">${esc(sub)}</p>` : ''}
@@ -585,7 +655,7 @@
       </div>`;
       if(sh.phases || sh.period){
         const tipPh = sh.phases ? pp : (M.last._open ? 'men' : null);
-        if(tipPh) h += `<div class="card" style="margin-top:14px"><div class="card-title">${C.icon('sparkle')}Tipp für dich</div><div class="cy-tip"><span class="cy-emo">${PH[tipPh].e}</span><div><b>${esc(PH[tipPh].n)}</b><p>${esc(PH[tipPh].pa(on))}</p></div></div></div>`;
+        if(tipPh) h += `<div class="card" style="margin-top:14px"><div class="card-title">Kurz erklärt${lp && !fun ? '<span class="end"><button class="btn btn-ghost btn-sm" data-cy="funon">Lagebericht zeigen</button></span>' : ''}</div><div class="cy-tip"><span class="cy-emo">${PH[tipPh].e}</span><div><b>${esc(PH[tipPh].n)}</b><p>${esc(PH[tipPh].pa(on))}</p></div></div></div>`;
       }
     } else if(sh.period || sh.phases){
       h += `<div class="card empty">${C.memberMascot(o, { heart: true })}<h3>${esc(on)} hat gerade erst angefangen</h3><p>Sobald es Einträge gibt, siehst du hier Phase und Tipps.</p></div>`;
@@ -601,7 +671,7 @@
     return h;
   }
   function nothingShared(o){
-    return `<div class="card empty">${C.memberMascot(o, { heart: true })}<h3>Alles gut hier</h3><p>${esc(C.firstName(o))} hat gerade nichts zum Zyklus freigegeben. Frag einfach, wie es geht 💗</p></div>`;
+    return `<div class="card empty">${C.memberMascot(o, { heart: true })}<h3>Nichts freigegeben</h3><p>${esc(C.firstName(o))} teilt gerade keine Zyklusdaten mit dir.</p></div>`;
   }
 
   /* ---------- Schwangerschaft ---------- */
@@ -621,7 +691,7 @@
     const P = pregCalc(pg);
     if(!P) return '';
     const o = ownerMember(), on = C.firstName(o);
-    const cd = P.left > 0 ? `noch ${tage(P.left)} bis zum ${fd(P.due)}` : P.left === 0 ? 'Heute ist der errechnete Termin 💗' : `${tage(-P.left)} nach dem errechneten Termin`;
+    const cd = P.left > 0 ? `noch ${tage(P.left)} bis zum ${fd(P.due)}` : P.left === 0 ? 'Heute ist der errechnete Termin' : `${tage(-P.left)} nach dem errechneten Termin`;
     const head = owner ? P.ssw : `${on} ist in ${P.ssw}`;
     let h = `<div class="card card-hero cy-hero cy-preg">
       <div class="cy-duo">${C.memberMascot(owner ? C.me : o, { heart: true, cls:'sway' })}<span class="cy-mid">🤍</span>${C.memberMascot(owner ? (C.partner || { mascot:'pi' }) : C.me, { cls:'sway' })}</div>
@@ -639,7 +709,7 @@
       <p class="hint" style="margin-top:12px">Bei Fragen sind Hebamme und Ärztin die besten Ansprechpartnerinnen.</p>
     </div>
     <div class="card card-tap" data-goto="calendar" style="margin-top:14px"><div class="cy-mini"><span class="cy-ico">${C.icon('cal')}</span><div class="grow"><b>Termine planen</b><span class="row-sub">Vorsorge, Ultraschall & Kurse im gemeinsamen Kalender</span></div>${C.icon('r')}</div></div>`;
-    if(P.w >= 42) h += `<div class="card center" style="margin-top:14px"><p class="small">Euer Baby ist schon da? 💗</p><button class="btn btn-soft btn-sm" style="margin-top:10px" data-cy="pregend">Modus beenden</button></div>`;
+    if(P.w >= 42) h += `<div class="card center" style="margin-top:14px"><p class="small">Ist euer Baby schon da?</p><button class="btn btn-soft btn-sm" style="margin-top:10px" data-cy="pregend">Modus beenden</button></div>`;
     if(owner) h += `<div class="btn-row" style="margin-top:14px"><button class="btn btn-line btn-sm" data-cy="preg">${C.icon('pen','sm')}Bearbeiten</button><button class="btn btn-ghost btn-sm" data-cy="pregend">Modus beenden</button></div>`;
     return h;
   }
@@ -684,11 +754,11 @@
       <details class="cy-more" ${d.temp || d.test || d.sex ? 'open' : ''}><summary>＋ Temperatur, Eisprungtest, Nähe</summary>
         <label class="field"><span>Basaltemperatur (°C)</span><input class="input" type="number" inputmode="decimal" step="0.01" min="34" max="42" name="temp" value="${esc(d.temp || '')}" placeholder="z. B. 36,55"></label>
         <div class="field"><span>Eisprungtest</span><div class="seg" data-seg="test">${[['', '–'], ['pos', 'positiv'], ['neg', 'negativ']].map(x => `<button type="button" data-v="${x[0]}" aria-pressed="${(d.test || '') === x[0]}">${x[1]}</button>`).join('')}</div></div>
-        <div class="field"><span>Nähe 💞</span><div class="seg" data-seg="sex">${[['', '–'], ['safe', 'geschützt'], ['unsafe', 'ungeschützt']].map(x => `<button type="button" data-v="${x[0]}" aria-pressed="${(d.sex || '') === x[0]}">${x[1]}</button>`).join('')}</div>
+        <div class="field"><span>Nähe</span><div class="seg" data-seg="sex">${[['', '–'], ['safe', 'geschützt'], ['unsafe', 'ungeschützt']].map(x => `<button type="button" data-v="${x[0]}" aria-pressed="${(d.sex || '') === x[0]}">${x[1]}</button>`).join('')}</div>
         <p class="cy-priv">${C.icon('lock')}<span>Mit deinem privaten Schlüssel verschlüsselt – nur du kannst das lesen.</span></p></div>
       </details>
       <label class="field" style="margin-top:18px"><span>Notiz <small class="faint">(privat verschlüsselt)</small></span><textarea class="textarea" name="note" maxlength="500" placeholder="Was war heute los?">${esc(d.note || '')}</textarea></label>
-      <div class="btn-row" style="margin-top:18px">${d.id ? `<button type="button" class="btn btn-danger" data-cy-del>${C.icon('trash','sm')}</button>` : ''}<button class="btn btn-primary" type="submit">Speichern 💗</button></div>
+      <div class="btn-row" style="margin-top:18px">${d.id ? `<button type="button" class="btn btn-danger" data-cy-del>${C.icon('trash','sm')}</button>` : ''}<button class="btn btn-primary" type="submit">Speichern</button></div>
     </form>`, { title });
     const f = b.querySelector('form');
     const single = (sel, attr) => f.querySelectorAll(sel).forEach(x => x.onclick = () => { f.querySelectorAll(sel).forEach(y => y.setAttribute('aria-pressed', y === x && (attr || y.getAttribute('aria-pressed') !== 'true') ? 'true' : 'false')); });
@@ -720,7 +790,7 @@
       if(hasData(item)) list.push(await encodeDay(Object.assign(item, { _locked: d._locked }), share())); else if(d.id) list.push({ id: d.id, deleted: true });
       if(flow && !preg().active){ const ep = periodFor(iso, M); if(ep) list.push(ep); }
       if(list.length) await put(list);
-      C.toast('Gespeichert 💗');
+      C.toast('Gespeichert');
     };
   }
   function openPeriod(id){
@@ -755,13 +825,13 @@
     const lmpDef = pg.lmp || (M.last ? M.last.date : '');
     const b = C.openSheet(`<form id="cyfPreg" class="stack">
       <div class="center">${C.mascot('pi', { heart: true, cls: 'hop', size: 80 })}</div>
-      <p class="muted center">Wie wunderschön 🤍 Trag ein, was du weißt – den Rest rechne ich aus.</p>
+      <p class="muted center">Trag ein, was du weißt. Der Rest wird berechnet.</p>
       <div class="seg" data-seg="m"><button type="button" data-v="lmp" aria-pressed="${mode === 'lmp'}">Letzte Periode</button><button type="button" data-v="due" aria-pressed="${mode === 'due'}">Errechneter Termin</button></div>
       <label class="field" data-f="lmp" ${mode === 'lmp' ? '' : 'hidden'}><span>Erster Tag der letzten Periode</span><input class="input" type="date" name="lmp" max="${t}" min="${add(t, -300)}" value="${esc(lmpDef)}"></label>
       <label class="field" data-f="due" ${mode === 'due' ? '' : 'hidden'}><span>Errechneter Geburtstermin</span><input class="input" type="date" name="due" min="${add(t, -20)}" max="${add(t, 290)}" value="${esc(pg.due || '')}"></label>
       <label class="row" style="padding:6px 4px"><span class="row-main"><b>Mit ${esc(partnerName())} teilen</b><span class="row-sub">Zeigt SSW, Babygröße und Tipps</span></span><input type="checkbox" class="toggle" name="share" ${pg.share === false ? '' : 'checked'}></label>
       <p class="hint">Solange der Modus läuft, pausieren die Zyklus-Vorhersagen.</p>
-      <button class="btn btn-primary btn-block" type="submit">Speichern 🤍</button></form>`, { title: 'Wir sind schwanger 🤍' });
+      <button class="btn btn-primary btn-block" type="submit">Speichern</button></form>`, { title: 'Schwangerschaft' });
     const f = b.querySelector('form');
     f.querySelectorAll('[data-seg=m] button').forEach(x => x.onclick = () => {
       mode = x.dataset.v;
@@ -775,7 +845,7 @@
       else { due = f.due.value; if(!okDate(due) || diff(t, due) > 290 || diff(due, t) > 20) return C.toast('Bitte ein gültiges Datum wählen'); lmp = add(due, -280); }
       C.closeSheet();
       await C.save('preg', { active: true, lmp, due, share: f.share.checked, since: pg.since || t, at: Date.now() });
-      C.rerender(); C.hearts(null, 8, ['🤍','💗','✨','🍼']); C.toast('Herzlichen Glückwunsch 🤍');
+      C.rerender(); C.hearts(null, 8, ['🤍','💗','✨','🍼']); C.toast('Herzlichen Glückwunsch');
     };
   }
   async function endPreg(){
@@ -869,7 +939,7 @@
   }
   function viewPartnerAs(M){
     // Partner-Ansicht ohne Kalender-Interaktion; Name des Owners bleibt korrekt
-    return viewPartner(M, share()).replace(/data-cy-day="[^"]*"/g, '').replace(/data-cy-mon="[^"]*"/g, 'disabled');
+    return viewPartner(M, share(), true).replace(/data-cy-day="[^"]*"/g, '').replace(/data-cy-mon="[^"]*"/g, 'disabled');
   }
 
   async function startPeriod(){
@@ -877,14 +947,14 @@
     if(M.last && diff(M.last.date, t) < 14 && M.last.date !== t){
       if(!(await C.confirm(`Deine letzte Periode hat erst am ${fd(M.last.date)} begonnen. Trotzdem eine neue starten?`, { ok: 'Ja, neu starten' }))) return;
     }
-    if(M.last && M.last.date === t) return C.toast('Ist schon eingetragen 💗');
+    if(M.last && M.last.date === t) return C.toast('Ist schon eingetragen');
     await put([{ id: C.uuid(), type: 'period', date: t, end: null }]);
-    C.toast('Eingetragen 🌹 Gönn dir heute was Gutes');
+    C.toast('Eingetragen');
   }
   async function endPeriod(){
     const M = model(); if(!M.last || !M.last._open) return;
     await put([Object.assign(strip(M.last), { end: today() })]);
-    C.toast('Periode beendet ✨');
+    C.toast('Periode beendet');
   }
 
   /* ============================ Registrierung ============================ */
@@ -913,13 +983,14 @@
         else if(a === 'pkimport') openKeyImport();
         else if(a === 'pknew') confirmNewKey();
         else if(a === 'preview') openPreview();
+        else if(a === 'funoff' || a === 'funon'){ try{ localStorage.setItem('ca.cyfun', a === 'funon' ? '1' : '0'); }catch(_){} C.rerender(); }
       });
       if(isOwner()){
         root.querySelectorAll('[data-cy-day]').forEach(b => b.onclick = () => openDay(b.dataset.cyDay));
         root.querySelectorAll('[data-cy-ep]').forEach(b => b.onclick = () => openPeriod(b.dataset.cyEp));
         root.querySelectorAll('[data-cy-share]').forEach(x => x.onchange = async () => {
           const k = x.dataset.cyShare, sh = Object.assign({}, share(), { [k]: x.checked });
-          C.toast(x.checked ? 'Freigegeben 💗' : 'Nicht mehr sichtbar');
+          C.toast(x.checked ? 'Freigegeben' : 'Nicht mehr sichtbar');
           // Beim Ausschalten erst verschlüsseln, dann Freigabe speichern; beim Einschalten umgekehrt egal
           if(k === 'symptoms' || k === 'mood'){
             if(keyState() === 'ok') await reencodeAll(sh);
@@ -942,14 +1013,18 @@
       if(pg.active){
         if(!own && !pg.share) return '';
         const P = pregCalc(pg); if(!P) return '';
-        return card('🤍', `${own ? '' : on + ' · '}${P.ssw} · ${wie(P.baby[0])} ${P.baby[1]}`, P.left > 0 ? `noch ${tage(P.left)} bis zum großen Tag 🤍` : 'Bald ist es so weit 🤍');
+        return card('🤍', `${own ? '' : on + ' · '}${P.ssw} · ${wie(P.baby[0])} ${P.baby[1]}`, P.left > 0 ? `noch ${tage(P.left)} bis zum Termin` : 'Der Termin ist erreicht');
       }
       if(!M.last) return own ? card('🌸', 'Zyklus starten', 'Trag deine letzte Periode ein') : '';
       if(own){
-        if(M.last._open) return card('🌹', `Tag ${M.day} deiner Periode`, 'Gönn dir heute was Gutes 💗');
+        if(M.last._open) return card('🌹', `Tag ${M.day} deiner Periode`, `Zyklustag ${M.day}`);
         return card(PH[M.phase].e, ownerHead(M), `Zyklustag ${M.day} · ${PH[M.phase].n}`);
       }
-      const sh = share();
+      const sh = share(), lp = sh.fun && funPref() ? lagePhase(M, sh) : null;
+      if(lp && lp !== 'late'){
+        const G = LAGE[lageKey(M, lp)];
+        return `<div class="card card-tap cy-lage" data-lv="${G.lv}" data-goto="cycle"><div class="cy-mini">${wurm(G.lv, 50)}<div class="grow"><b>${esc(G.t)} ${G.e}</b><div class="cy-meter">${[1,2,3,4,5].map(i => `<i class="${i <= G.lv ? 'on' : ''}"></i>`).join('')}</div><span class="row-sub">${esc(sh.period ? partnerHead(M, on) : G.s(on)[tagNr(M.t) % G.s(on).length])}</span></div>${C.icon('r')}</div></div>`;
+      }
       if(sh.period){
         if(M.last._open) return card('🌹', partnerHead(M, on), PH.men.s);
         const p = partnerPhase(M, sh);
