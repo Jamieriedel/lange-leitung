@@ -413,6 +413,8 @@ export default {
       const id = gm[1], key = gm[2];
       if (isCouple(id)) {
         if (!env.COUPLE) return json({ error: 'couple store not configured' }, 500);
+        // Couple-App ist umgezogen (eigenes Projekt). Hier nur noch lesen, damit bestehende Paare ihre Daten mitnehmen können.
+        if (request.method === 'PUT') return json({ error: 'moved' }, 410);
         const headers = {};
         for (const h of ['X-Group-Code', 'X-Base']) { const v = request.headers.get(h); if (v !== null) headers[h] = v; }
         const init = { method: request.method, headers };

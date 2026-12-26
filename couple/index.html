@@ -3,63 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Couple-App</title>
-<meta name="description" content="Euer gemeinsamer Ort: Liebes-Pings, wichtige Tage, Kalender, Listen und Zyklus – Ende-zu-Ende verschlüsselt.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Couple-App ist umgezogen</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=4">
 <link rel="icon" href="icons/icon-192.png?v=4" type="image/png">
-<meta name="theme-color" content="#fdf5f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a0f15" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Couple">
-<link rel="stylesheet" href="app.css?v=4">
-<script src="core.js?v=4" defer></script>
-<!-- Module: jede Datei ruft CA.register({...}) auf. Reihenfolge egal (order-Feld zählt). -->
-<script src="modules/love.js?v=4" defer></script>
-<script src="modules/calendar.js?v=4" defer></script>
-<script src="modules/lists.js?v=4" defer></script>
-<script src="modules/cycleimport.js?v=4" defer></script>
-<script src="modules/cycle.js?v=4" defer></script>
+<style>
+:root{--bg:#fdf5f1;--card:#fff;--ink:#3a1528;--muted:#7d5a6a;--line:#efd9dc;--acc:#a12c5e;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#1a0f15;--card:#2a1822;--ink:#fbeaf0;--muted:#c3a3b1;--line:#452a38;--acc:#ff8fb1;--on:#2a0f1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+main{width:100%;max-width:430px}
+img{width:76px;height:76px;border-radius:20px;display:block;margin-bottom:22px}
+h1{font-size:30px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0 0 16px;color:var(--muted)}
+ol{margin:0 0 22px;padding:0;list-style:none;counter-reset:s}
+li{counter-increment:s;display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+li::before{content:counter(s);font-weight:700;color:var(--acc);min-width:16px}
+code{font:inherit;font-weight:650;overflow-wrap:anywhere}
+button,a.b{display:block;width:100%;min-height:52px;border:0;border-radius:26px;background:var(--acc);color:var(--on);font:inherit;font-weight:700;text-align:center;padding:13px 18px;text-decoration:none;cursor:pointer}
+a.b.s{background:none;color:var(--acc);margin-top:8px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+small{display:block;margin-top:16px;color:var(--muted);font-size:14.5px}
+</style>
+<script src="umzug.js?v=1" defer></script>
 </head>
-<body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></symbol>
-  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.9C13.3 5.1 14.9 4 16.9 4c3.5 0 5.7 3.6 4.4 7.1-1.8 4.8-9.3 9.4-9.3 9.4z"/></symbol>
-  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
-  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1.3"/><circle cx="4.5" cy="12" r="1.3"/><circle cx="4.5" cy="17.5" r="1.3"/></symbol>
-  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2s6.5 7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 10.2 12 3.2 12 3.2z"/></symbol>
-  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18.5" cy="12" r="1.4"/></symbol>
-  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
-  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12v6.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V12"/></symbol>
-  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></symbol>
-  <symbol id="i-r" viewBox="0 0 24 24"><path d="M9 5.5l6.5 6.5L9 18.5"/></symbol>
-  <symbol id="i-l" viewBox="0 0 24 24"><path d="M15 5.5L8.5 12l6.5 6.5"/></symbol>
-  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 7V4.5h4V7M6.5 7l1 13h9l1-13"/></symbol>
-  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/></symbol>
-  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
-  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3.5" y="9" width="17" height="11.5" rx="2.5"/><path d="M12 9v11.5M3.5 13.5h17M12 9S10.5 4 8 4.5 7.5 9 12 9zm0 0s1.5-5 4-4.5S16.5 9 12 9z"/></symbol>
-  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><path d="M14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM14 20h1M20 14v1"/></symbol>
-  <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3.5l1.8 5.2 5.2 1.8-5.2 1.8L12 17.5l-1.8-5.2L5 10.5l5.2-1.8zM18.5 16l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
-  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M15 4.5h3A2.5 2.5 0 0 1 20.5 7v10a2.5 2.5 0 0 1-2.5 2.5h-3M10 16.5L5.5 12 10 7.5M5.5 12h10"/></symbol>
-  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6M18.5 20a6.5 6.5 0 0 0-2.5-5.1"/></symbol>
-</svg>
-
-<div id="root"></div>
-
-<div class="sheet-wrap" id="sheetWrap" aria-hidden="true">
-  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-    <div class="sheet-grip"></div>
-    <div class="sheet-head"><h2 id="sheetTitle"></h2><button class="sheet-x" aria-label="Schließen" data-close-sheet><svg class="i sm"><use href="#i-x"/></svg></button></div>
-    <div id="sheetBody"></div>
-  </div>
-</div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<noscript><p style="padding:24px">Die Couple-App braucht JavaScript.</p></noscript>
-</body>
+<body><main id="m"><img src="icons/icon-192.png?v=4" alt=""><h1>Die Couple-App ist umgezogen</h1><p>Einen Moment …</p></main></body>
 </html>
