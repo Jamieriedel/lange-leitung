@@ -9,7 +9,7 @@
 'use strict';
 
 const WORKER_URL = 'https://lange-leitung-proxy.jamie-lee-riedel.workers.dev';
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const POLL_MS = 8000;
 const LS = 'ca.';
 const RESERVED = ['meta','members','days','pings','settings'];

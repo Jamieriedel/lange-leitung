@@ -8,8 +8,9 @@
      (ca.cal.<coupleId>) und gehen nie verschlüsselt oder im Klartext an den
      Sync-Server. Abgerufen wird clientseitig über CA.proxyUrl(url).
    - Synchronisiert (E2E-verschlüsselt) werden nur die geparsten Blöcke:
-     calcache  {memberId: {calId: {label, details, inc, fetchedAt, busy:[[s,e,allDay,title?]]}}}
-               Titel nur, wenn der Besitzer „Details teilen“ an hat.
+     calcache  {memberId: {calId: {label, details, inc, fetchedAt, cv, busy:[[s,e,allDay,title?,cat?,mode?]]}}}
+               Titel nur, wenn der Besitzer „Details teilen“ an hat. mode: 'near' = nicht belegt, aber in der Nähe · 'free' = frei
+     calcodes  {memberId: {at, map:{KÜRZEL: {l:Bezeichnung, c:Kategorie, m:'busy'|'near'|'free'}}}} – Bedeutung der Dienstplan-Kürzel
      calentries Items {id, memberId:'<id>'|'both'|'', type, title, start, end, allDay, where?, place?, note?, idea?, by, at}
      calprefs  {restUntil:'13:00'|''}
    ===================================================================== */
@@ -25,13 +26,13 @@ const MAX_BLOCKS = 700;        // pro Kalender, damit calcache schlank bleibt
 
 const ENTRY = {
   homeoffice: ['🏠', 'Homeoffice'], urlaub: ['🌴', 'Urlaub'], arbeit: ['💼', 'Arbeit'],
-  termin: ['📌', 'Termin'], sonstiges: ['✏️', 'Sonstiges'], date: ['💌', 'Date'], nacht: ['🌙', 'Nacht']
+  termin: ['📌', 'Termin'], ruf: ['📟', 'Rufdienst'], sonstiges: ['✏️', 'Sonstiges'], date: ['💌', 'Date'], nacht: ['🌙', 'Nacht']
 };
-const ENT_DEF = { homeoffice: [true], urlaub: [true], arbeit: [false, '09:00', '17:00'], termin: [false, '18:00', '19:00'], sonstiges: [false, '12:00', '13:00'] };
+const ENT_DEF = { homeoffice: [true], ruf: [true], urlaub: [true], arbeit: [false, '09:00', '17:00'], termin: [false, '18:00', '19:00'], sonstiges: [false, '12:00', '13:00'] };
 const BUSY_TYPES = ['arbeit', 'urlaub', 'termin'];
 const CAT = {
   frueh: ['🌅', 'Früh'], spaet: ['🌇', 'Spät'], nacht: ['🌙', 'Nacht'], ruf: ['📟', 'Rufdienst'],
-  arbeit: ['💼', 'Arbeit'], ho: ['🏠', 'Homeoffice'], urlaub: ['🌴', 'Urlaub'], termin: ['📌', 'Termin'], neutral: ['', 'Belegt']
+  arbeit: ['💼', 'Arbeit'], ho: ['🏠', 'Homeoffice'], urlaub: ['🌴', 'Urlaub'], termin: ['📌', 'Termin'], frei: ['', 'Frei'], neutral: ['', 'Belegt']
 };
 
 /* ---------------- CSS ---------------- */
@@ -72,7 +73,11 @@ css.textContent = `
 .cal-legend span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--d)}
 .cal-c-frueh{--d:#ffa66b}.cal-c-spaet{--d:#b08ef0}.cal-c-nacht{--d:#6b7fe0}.cal-c-ruf{--d:#efa52f}
 .cal-c-arbeit{--d:#78a6ea}.cal-c-ho{--d:#4fc392}.cal-c-urlaub{--d:#f2c443}.cal-c-termin{--d:var(--rose)}.cal-c-neutral{--d:var(--faint)}
-.cal-c-ruhe{--d:var(--lilac)}
+.cal-c-ruhe{--d:var(--lilac)}.cal-c-frei{--d:var(--ok)}
+.cal-near{display:block;margin-top:2px;font-size:13px;opacity:.85}
+.cal-code{display:flex;align-items:center;gap:10px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;font:inherit}
+.cal-code b{overflow-wrap:anywhere}.cal-code small{display:block;color:var(--muted);font-size:13.5px}
+.cal-code .new{color:var(--accent-ink);font-weight:700}
 .card.cal-day{padding:14px 14px 12px}
 .card.cal-day+.card.cal-day{margin-top:10px}
 .cal-day.today{border:1.5px solid color-mix(in srgb,var(--accent) 45%,transparent);background:var(--grad-soft);box-shadow:var(--shadow-2)}
@@ -203,6 +208,31 @@ function setLoc(v){ try{ localStorage.setItem(locKey(), JSON.stringify(v)); }cat
 let memo = null;
 const M = (k, f) => { if(!memo) memo = new Map(); if(!memo.has(k)) memo.set(k, f()); return memo.get(k); };
 
+/* ---------------- Dienstplan-Kürzel ----------------
+   Roh-Titel bleiben lokal; die Bedeutung wird beim Anzeigen und beim Teilen angewendet.
+   Reihenfolge: ganzer Titel → einzelnes Wort daraus → eindeutige Voreinstellungen. */
+const MODES = { busy: 'Belegt', near: 'Frei, aber in der Nähe', free: 'Frei' };
+const normRaw = t => String(t || '').replace(/\(?\d{1,2}[:.]\d{2}(\s*(-|–|bis)\s*\d{1,2}[:.]\d{2})?\)?(\s*uhr)?/gi, ' ').replace(/\s+/g, ' ').replace(/^[\s:,;–-]+|[\s:,;–-]+$/g, '').slice(0, 40);
+const normCode = t => normRaw(t).toUpperCase();
+const isShort = c => /^[A-ZÄÖÜ0-9]{1,5}([ .\/+-][A-ZÄÖÜ0-9]{1,3})?$/.test(c);
+const myCodes = () => { const c = CA.me && (CA.state.calcodes || {})[CA.me.id]; return c && c.map && typeof c.map === 'object' ? c : { at: 0, map: {} }; };
+function preset(c){
+  if(/RUFDIENST|RUFBEREITSCHAFT/.test(c) || c.split(/[^A-ZÄÖÜ0-9]+/).includes('RD')) return { l: /^RD$/.test(c) || !/RUF/.test(c) ? 'Rufdienst' : '', c: 'ruf', m: 'near' };
+  if(/^(DIENST)?FREI(ER TAG)?$/.test(c)) return { l: 'Frei', c: 'frei', m: 'free' };
+  return null;
+}
+function meaning(title, map){
+  const c = normCode(title); if(!c) return null;
+  if(map[c]) return map[c];
+  const w = c.split(/[^A-ZÄÖÜ0-9]+/).find(x => x && isShort(x) && map[x]);
+  return w ? map[w] : preset(c);
+}
+// Roh-Blöcke → Blöcke mit Bedeutung
+function apply(busy){
+  const map = myCodes().map;
+  return busy.map(b => { const k = meaning(b[3], map); return k ? [b[0], b[1], b[2], k.l || b[3], k.c, k.m === 'busy' ? '' : k.m] : b; });
+}
+
 /* ---------------- Kalender eines Mitglieds ---------------- */
 function calsOf(m){
   if(!m) return [];
@@ -213,7 +243,7 @@ function calsOf(m){
       const L = loc();
       L.src.forEach(s => {
         const f = L.full[s.id]; if(!f) return;
-        const v = { id: s.id, label: s.label, details: s.details, inc: s.inc, fetchedAt: s.fetchedAt, busy: f, local: true };
+        const v = { id: s.id, label: s.label, details: s.details, inc: s.inc, fetchedAt: s.fetchedAt, busy: apply(f), local: true };
         const i = out.findIndex(o => o.id === s.id); if(i >= 0) out[i] = v; else out.push(v);
       });
       out = out.filter(o => !L.removed.includes(o.id));
@@ -231,6 +261,7 @@ const nightOf = ms => allEntries().find(x => x.type === 'nacht' && x.id === nigh
 function catOf(title, type){
   if(type === 'homeoffice') return 'ho';
   if(type === 'urlaub') return 'urlaub';
+  if(type === 'ruf') return 'ruf';
   const t = (title || '').toLowerCase();
   if(/ruf|bereitschaft/.test(t)) return 'ruf';
   if(/nacht/.test(t)) return 'nacht';
@@ -247,29 +278,35 @@ function restOf(m){
   return M('rest:' + m.id, () => {
     const ru = prefs().restUntil; if(!/^\d{1,2}:\d{2}$/.test(ru || '')) return [];
     const [rh, rm] = ru.split(':').map(Number), out = [];
-    const chk = (e, t) => { if(!/nacht/i.test(t || '')) return; const d = new Date(e), mi = d.getHours() * 60 + d.getMinutes(); if(mi < 240 || mi > 660) return;
+    const chk = (e, t, c) => { if(c ? c !== 'nacht' : !/nacht/i.test(t || '')) return; const d = new Date(e), mi = d.getHours() * 60 + d.getMinutes(); if(mi < 240 || mi > 660) return;
       const r = new Date(d); r.setHours(rh, rm, 0, 0); if(r.getTime() > e && !out.some(o => o[0] === e)) out.push([e, r.getTime()]); };
-    calsOf(m).forEach(c => (c.busy || []).forEach(([s, e, ad, t]) => { if(!ad) chk(e, t); }));
+    calsOf(m).forEach(c => (c.busy || []).forEach(([s, e, ad, t, k, md]) => { if(!ad && !md) chk(e, t, k); }));
     entriesOf(m).forEach(x => { if(!x.allDay && x.type !== 'urlaub' && x.type !== 'homeoffice') chk(x.end, x.title); });
     return out;
   });
 }
 function dayItems(m, a, b){
   const out = [];
-  calsOf(m).forEach(c => (c.busy || []).forEach(bl => { const [s, e, ad, t] = bl; if(e <= a || s >= b) return;
-    out.push({ s, e, ad: !!ad, title: t || '', cat: catOf(t) }); }));
+  calsOf(m).forEach(c => (c.busy || []).forEach(bl => { const [s, e, ad, t, k, md] = bl; if(e <= a || s >= b) return;
+    out.push({ s, e, ad: !!ad, title: t || (md === 'near' ? 'in der Nähe' : md === 'free' ? 'Frei' : ''), cat: CAT[k] ? k : catOf(t), near: md === 'near', free: md === 'free' }); }));
   entriesOf(m).forEach(x => { if(x.end <= a || x.start >= b) return;
-    out.push({ s: x.start, e: x.end, ad: !!x.allDay, title: x.title || (ENTRY[x.type] || ENTRY.sonstiges)[1], cat: catOf(x.title, x.type), entry: x }); });
+    out.push({ s: x.start, e: x.end, ad: !!x.allDay, title: x.title || (ENTRY[x.type] || ENTRY.sonstiges)[1], cat: catOf(x.title, x.type), entry: x, near: x.type === 'ruf' }); });
   restOf(m).forEach(([s, e]) => { if(e > a && s < b) out.push({ s, e, ad: false, title: 'Ruhe', cat: 'ruhe', rest: true }); });
   return out.sort((p, q) => (q.ad - p.ad) || p.s - q.s);
 }
 function busyOf(m){
   return M('busy:' + m.id, () => {
     const out = [];
-    calsOf(m).forEach(c => (c.busy || []).forEach(([s, e, ad]) => { if(ad && c.inc === false) return; out.push([s, e]); }));
+    calsOf(m).forEach(c => (c.busy || []).forEach(([s, e, ad, , , md]) => { if(md || (ad && c.inc === false)) return; out.push([s, e]); }));
     entriesOf(m).forEach(x => { if(BUSY_TYPES.includes(x.type)) out.push([x.start, x.end]); });
     return out.concat(restOf(m));
   });
+}
+// Wer hat in diesem Zeitraum Rufdienst (= Zeit, aber muss in der Nähe bleiben)?
+const nearIn = (ppl, a, b) => ppl.filter(m => dayItems(m, a, b).some(i => i.near));
+function nearTxt(ppl, a, b){
+  const n = nearIn(ppl, a, b); if(!n.length) return '';
+  return n.length > 1 ? 'Ihr müsst beide in der Nähe bleiben (Rufdienst).' : CA.me && n[0].id === CA.me.id ? 'Du hast Rufdienst und bleibst in der Nähe.' : nm(n[0]) + ' hat Rufdienst und bleibt in der Nähe.';
 }
 function freeWins(ppl, winS, winE, min){
   const bs = ppl.flatMap(busyOf).map(([s, e]) => [Math.max(s, winS), Math.min(e, winE)]).filter(([s, e]) => e > s).sort((x, y) => x[0] - y[0]);
@@ -297,20 +334,21 @@ function missTxt(miss){
 function statusOf(m){
   const now = Date.now(), a = dayAt(0).getTime(), b = dayAt(1).getTime();
   const its = dayItems(m, a - DAY, b);
-  const cov = its.filter(i => i.s <= now && i.e > now);
+  const all = its.filter(i => i.s <= now && i.e > now), cov = all.filter(i => !i.near && !i.free), nr = all.find(i => i.near);
   const r = cov.find(i => i.rest);
   if(r) return { cls: 'cal-c-ruhe', txt: 'schläft nach dem Nachtdienst', sub: 'bis ' + untilTxt(r.e) };
   const tm = cov.filter(i => !i.ad).sort((x, y) => (x.cat === 'neutral') - (y.cat === 'neutral') || y.e - x.e)[0];
   if(tm) return { cls: 'cal-c-' + tm.cat, txt: tm.title || 'beschäftigt', sub: 'bis ' + untilTxt(tm.e) };
   const ad = cov.find(i => i.ad);
-  const nx = its.filter(i => !i.ad && !i.rest && i.s > now && i.s < b).sort((x, y) => x.s - y.s)[0];
+  const nx = its.filter(i => !i.ad && !i.rest && !i.near && !i.free && i.s > now && i.s < b).sort((x, y) => x.s - y.s)[0];
   if(ad) return { cls: 'cal-c-' + ad.cat, txt: ad.cat === 'urlaub' ? 'Urlaub 🌴' : ad.cat === 'ho' ? 'Homeoffice' : (ad.title || 'ganztags belegt'), sub: nx ? (nx.title || 'belegt') + ' ab ' + hm(nx.s) : '' };
+  if(nr) return { cls: 'cal-c-ruf', txt: 'frei, bleibt in der Nähe', sub: nx ? 'bis ' + hm(nx.s) : nr.ad ? '' : 'bis ' + untilTxt(nr.e) };
   if(!known(m)) return { cls: '', txt: 'noch kein Kalender', sub: '' };
   return { cls: 'frei', txt: 'frei', sub: nx ? 'bis ' + hm(nx.s) + (nx.title ? ', dann ' + nx.title : '') : '' };
 }
 function tomorrowOf(m){
   const a = dayAt(1).getTime(), b = dayAt(2).getTime();
-  const its = dayItems(m, a, b).filter(i => i.ad || i.e - i.s >= 15 * MIN);
+  const its = dayItems(m, a, b).filter(i => !i.free && (i.ad || i.e - i.s >= 15 * MIN));
   if(!its.length) return known(m) ? 'Morgen frei' : '';
   const t = its.slice(0, 2).map(i => { const n = i.rest ? 'Ruhe' : (i.title || (i.ad ? 'ganztags belegt' : 'belegt'));
     if(i.ad) return n; if(i.rest) return n + ' bis ' + hm(i.e);
@@ -365,7 +403,7 @@ function loadIcal(){
 }
 function parseICS(text){
   const rs = Date.now() - DAY, re = Date.now() + HORIZON_D * DAY;
-  const comp = new ICAL.Component(ICAL.parse(text));
+  const comp = new ICAL.Component(ICAL.parse(text)), codes = myCodes().map;
   try{ comp.getAllSubcomponents('vtimezone').forEach(tz => { try{ ICAL.TimezoneService.register(tz); }catch(e){} }); }catch(e){}
   const out = [];
   const push = (s, e, ad, t) => { s = s.getTime(); e = e.getTime(); if(e > rs && s < re && e > s) out.push([Math.max(s, rs), Math.min(e, re), ad ? 1 : 0, t]); };
@@ -375,8 +413,8 @@ function parseICS(text){
     const st = String(ve.getFirstPropertyValue('status') || '').toUpperCase(); if(st === 'CANCELLED') continue;
     const transp = String(ve.getFirstPropertyValue('transp') || '').toUpperCase();
     const ad = ev.startDate.isDate;
-    if(transp === 'TRANSPARENT' && !ad) continue; // „frei“ markierte Termine
     const tt = String(ev.summary || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if(transp === 'TRANSPARENT' && !ad){ const k = meaning(tt, codes); if(!k || k.m === 'busy') continue; } // „frei“ markierte Termine
     if(ev.isRecurring()){
       let it; try{ it = ev.iterator(); }catch(e){ continue; }
       let n, g = 0;
@@ -403,13 +441,15 @@ function parseICS(text){
 }
 // ohne Details: Titel weg, Überlappungen verschmelzen
 function strip(busy){
+  const extra = busy.filter(x => x[5] === 'near').map(x => [x[0], x[1], x[2], '', 'ruf', 'near']); // ohne Bezeichnung: nur „in der Nähe“
+  busy = busy.filter(x => !x[5]);
   const merged = [];
   for(const flag of [0, 1]){
     const arr = busy.filter(x => x[2] === flag).map(x => [x[0], x[1], flag]).sort((a, b) => a[0] - b[0]);
     for(const b of arr){ const last = merged.length && merged[merged.length - 1][2] === flag ? merged[merged.length - 1] : null;
       if(last && b[0] <= last[1]) last[1] = Math.max(last[1], b[1]); else merged.push(b); }
   }
-  return merged.sort((a, b) => a[0] - b[0]);
+  return merged.concat(extra).sort((a, b) => a[0] - b[0]);
 }
 function cleanUrl(raw){
   const m = String(raw || '').match(/(webcals?|https?):\/\/[^\s<>"'`]+/i);
@@ -441,7 +481,7 @@ let lastRefresh = 0, refreshing = null, saveT = null, saving = false;
 function mineShared(){
   const L = loc(), out = {};
   L.src.forEach(s => { const f = L.full[s.id]; if(!f) return;
-    out[s.id] = { label: s.label, details: !!s.details, inc: s.inc !== false, fetchedAt: s.fetchedAt || 0, busy: s.details ? f : strip(f) }; });
+    out[s.id] = { label: s.label, details: !!s.details, inc: s.inc !== false, fetchedAt: s.fetchedAt || 0, cv: Math.max(1, myCodes().at || 0), busy: s.details ? apply(f) : strip(apply(f)) }; });
   return out;
 }
 async function saveMine(){
@@ -466,7 +506,7 @@ function needsHeal(){
   const srv = (CA.state.calcache || {})[me.id] || {};
   const mine = mineShared();
   if(L.removed.some(id => srv[id])) return true;
-  return Object.keys(mine).some(id => !srv[id] || (srv[id].fetchedAt || 0) < mine[id].fetchedAt || srv[id].details !== mine[id].details || srv[id].label !== mine[id].label);
+  return Object.keys(mine).some(id => !srv[id] || (srv[id].fetchedAt || 0) < mine[id].fetchedAt || (srv[id].cv || 0) < mine[id].cv || srv[id].details !== mine[id].details || srv[id].label !== mine[id].label);
 }
 function scheduleHeal(){ clearTimeout(saveT); saveT = setTimeout(() => { if(needsHeal()) saveMine(); }, 2500); }
 
@@ -573,6 +613,7 @@ function heroHtml(){
     const tn = o.freeI === 0 ? 'Heute' : o.freeI === 1 ? 'Morgen' : null;
     head = tn ? `${tn} ab <em>${hm(o.free[0])}</em> habt ihr beide Zeit` : `Nächster freier Abend: <em>${wdShort(o.free[0])} ab ${hm(o.free[0])}</em>`;
     sub = (tn ? '' : dayLong(o.free[0]) + ', ') + 'frei bis ' + hm(o.free[1]) + ' Uhr';
+    const nt = nearTxt(o.ppl, o.free[0], o.free[1]); if(nt) sub += '. ' + nt;
     acts = `<button class="btn btn-primary btn-sm" data-cal-plan="${o.free[0]},${o.free[1]}">Date planen</button>`;
   } else {
     head = 'Kein gemeinsamer freier Abend';
@@ -620,12 +661,12 @@ function weekHtml(){
         <button class="btn btn-soft btn-icon btn-sm" data-cal-add="${a}" aria-label="Eintrag am ${esc(dayLong(d))}">${CA.icon('plus', 'sm')}</button></div>
       ${dts.length ? `<div class="cal-dates">${dts.map(x => datePill(x, a, b)).join('')}</div>` : ''}
       <div class="cal-lanes">${lanes}</div>
-      ${fr ? `<div class="cal-free"><span>Ihr habt beide Zeit: <b>${hm(fr[0])}–${hm(fr[1])}</b></span><button class="btn btn-primary" data-cal-plan="${fr[0]},${fr[1]}">Date planen</button></div>` : ''}
+      ${fr ? `<div class="cal-free"><span>Ihr habt beide Zeit: <b>${hm(fr[0])}–${hm(fr[1])}</b>${nearTxt(ppl, fr[0], fr[1]) ? `<span class="cal-near">${esc(nearTxt(ppl, fr[0], fr[1]))}</span>` : ''}</span><button class="btn btn-primary" data-cal-plan="${fr[0]},${fr[1]}">Date planen</button></div>` : ''}
       ${duo ? `<div class="cal-foot"><button class="cal-nrow${nt ? '' : ' open'}" data-cal-night="${a}" aria-label="Nacht: ${esc(nt ? nightLabel(nt) : 'noch offen')}, ändern"><span aria-hidden="true">🌙</span><span>${nt ? esc(nightLabel(nt)) : 'Wo schlaft ihr?'}</span></button>${!any && !dts.length && !blind ? '<span class="cal-none" style="margin-left:auto;padding:7px 2px">Nichts eingetragen</span>' : ''}</div>` : ''}
     </article>`);
     d.setDate(d.getDate() + 1);
   }
-  const order = ['frueh', 'spaet', 'nacht', 'ruf', 'arbeit', 'ho', 'urlaub', 'termin'];
+  const order = ['frueh', 'spaet', 'nacht', 'ruf', 'arbeit', 'ho', 'urlaub', 'termin', 'frei'];
   const legend = order.filter(k => used.has(k)).map(k => `<span class="cal-c-${k}">${CAT[k][1]}</span>`).join('');
   return `<div class="cal-wkhead"><button class="btn btn-line btn-icon btn-sm" data-cal-wk="-1" aria-label="Woche zurück" ${wkOff <= 0 ? 'disabled' : ''}>${CA.icon('l', 'sm')}</button>
       <div class="grow center"><h3>${title}</h3><span>KW ${isoWeek(start)} · ${dm(start)} – ${dm(last)}</span></div>
@@ -644,7 +685,7 @@ function sourcesHtml(){
   const me = CA.me, p = CA.partner, L = loc();
   const srv = me ? ((CA.state.calcache || {})[me.id] || {}) : {};
   const mineRows = L.src.map(s => `<li><button class="row" data-cal-src="${esc(s.id)}"><span class="row-ico">${s.err ? '⚠️' : '🗓️'}</span><span class="row-main"><b>${esc(s.label)}</b>
-      <span class="row-sub${s.err ? ' err' : ''}">${s.err ? esc(s.err) : esc(srcSub(s))}</span></span><span class="row-end">${CA.icon('pen', 'sm')}</span></button></li>`);
+      <span class="row-sub${s.err ? ' err' : ''}">${s.err ? esc(s.err) : openCodesOf(s.id).length ? `<b style="display:inline;color:var(--accent-ink)">${openCodesOf(s.id).length} Kürzel zuordnen</b>` : esc(srcSub(s))}</span></span><span class="row-end">${CA.icon('pen', 'sm')}</span></button></li>`);
   Object.keys(srv).filter(id => !L.src.some(s => s.id === id) && !L.removed.includes(id)).forEach(id => {
     const c = srv[id];
     mineRows.push(`<li><button class="row" data-cal-other="${esc(id)}"><span class="row-ico">📱</span><span class="row-main"><b>${esc(c.label || 'Kalender')}</b>
@@ -708,7 +749,7 @@ const HELP = `<details class="cal-help"><summary>💡 Wo finde ich den Link?</su
   <dt>🟦 Google Kalender</dt><dd>Am Computer: calendar.google.com → Einstellungen → deinen Kalender wählen → „Geheime Adresse im iCal-Format“ kopieren.</dd>
   <dt>🩺 Dienstplan-Apps</dt><dd>In der App nach „Kalender-Abo“, „iCal-Link“ oder „Export → Abonnieren“ suchen. Der Link beginnt meist mit webcal:// oder https://.</dd>
   <dt>📧 Outlook</dt><dd>outlook.com → Einstellungen → Kalender → Freigegebene Kalender → „Kalender veröffentlichen“ → ICS-Link.</dd>
-  </dl><p class="tiny muted" style="margin-bottom:12px">Du kannst auch einfach den ganzen geteilten Text einfügen – den Link fische ich mir raus.</p></details>`;
+  </dl><p class="tiny muted" style="margin-bottom:12px">Du kannst auch einfach den ganzen geteilten Text einfügen – die App erkennt den Link darin.</p></details>`;
 function openConnect(){
   const p = CA.partner, pn = p ? nm(p) : 'die andere Person';
   const body = CA.openSheet(`<form class="cal-sheet" id="calFConn" autocomplete="off">
@@ -716,7 +757,7 @@ function openConnect(){
     <label class="field"><span>Kalender-Link</span><textarea class="textarea" name="url" rows="2" style="min-height:74px" placeholder="webcal://… oder https://…" inputmode="url" autocapitalize="off" spellcheck="false"></textarea></label>
     <label class="field"><span>Name</span><input class="input" name="label" maxlength="30" placeholder="z. B. Dienstplan"></label>
     <div style="margin-top:14px">
-      <label class="cal-tog"><span class="grow"><b>Details teilen</b><small>${esc(pn)} sieht Titel wie „Frühdienst“ oder „Rufdienst“. Aus: nur, wann du belegt bist.</small></span><input type="checkbox" class="toggle" name="details" checked></label>
+      <label class="cal-tog"><span class="grow"><b>Details teilen</b><small>${esc(pn)} sieht Titel wie „Frühdienst“ oder „Rufdienst“. Aus: nur, wann du belegt bist oder in der Nähe bleiben musst.</small></span><input type="checkbox" class="toggle" name="details" checked></label>
       <label class="cal-tog"><span class="grow"><b>Ganztägige Termine zählen</b><small>z. B. Urlaub. Aus, wenn dort nur Feiertage o. Ä. stehen.</small></span><input type="checkbox" class="toggle" name="inc" checked></label>
     </div>
     ${HELP}
@@ -741,10 +782,64 @@ function openConnect(){
     L.src.push(s); L.removed = L.removed.filter(x => x !== s.id); setLoc(L);
     CA.closeSheet();
     const n = (L.full[s.id] || []).length;
-    CA.hearts(null, 7);
     CA.toast(n ? `„${label}“ ist verbunden` : `Verbunden – in den nächsten Wochen steht dort aber nichts`, 3500);
     await saveMine();
+    if(openCodesOf(s.id).length) openCodes(s.id);
   };
+}
+/* ---------- Dienstplan-Kürzel zuordnen ---------- */
+// alle Titel dieses Kalenders: [{c, n, k|null}], Kürzel zuerst
+function codeList(id){
+  const L = loc(), map = myCodes().map, seen = new Map();
+  (L.full[id] || []).forEach(b => { const w = normRaw(b[3]), c = w.toUpperCase(); if(!c) return; const o = seen.get(c) || { c, n: 0, s: false }; o.n++; if(isShort(w)) o.s = true; seen.set(c, o); }); // s: sieht aus wie ein Kürzel („RD“, nicht „Yoga“)
+  return [...seen.values()].map(o => Object.assign(o, { k: meaning(o.c, map) })).sort((x, y) => y.s - x.s || y.n - x.n || x.c.localeCompare(y.c));
+}
+const openCodesOf = id => codeList(id).filter(x => x.s && !x.k && catOf(x.c) === 'neutral');
+function openCodes(id){
+  const L = loc(), s = L.src.find(x => x.id === id); if(!s) return;
+  const list = codeList(id), map = myCodes().map;
+  Object.keys(map).filter(c => !list.some(x => x.c === c)).forEach(c => list.push({ c, n: 0, s: true, k: map[c] }));
+  const row = x => `<button type="button" class="cal-code" data-code="${esc(x.c)}"><span class="grow"><b>${esc(x.c)}</b><small>${x.k ? esc((x.k.l || (CAT[x.k.c] || CAT.neutral)[1]) + ' · ' + MODES[x.k.m || 'busy']) : x.s && catOf(x.c) === 'neutral' ? '<span class="new">Was heißt das?</span>' : 'Belegt'}${x.n ? '' : ' · gerade nicht im Plan'}</small></span>${CA.icon('r', 'sm')}</button>`;
+  const a = list.filter(x => x.s || map[x.c] || x.k), b = list.filter(x => !a.includes(x));
+  const body = CA.openSheet(`<div class="cal-sheet"><p class="muted small">Sag der App, was die Kürzel in deinem Plan bedeuten. Bei „Rufdienst“ giltst du als frei, bleibst aber in der Nähe.</p>
+    <div style="margin-top:12px">${a.map(row).join('') || '<p class="small muted">In den nächsten Wochen stehen keine Kürzel im Plan.</p>'}</div>
+    ${b.length ? `<details class="cal-help"><summary>Andere Titel (${b.length})</summary>${b.slice(0, 60).map(row).join('')}</details>` : ''}
+    <div class="btn-row"><button type="button" class="btn btn-soft" id="calCNew">${CA.icon('plus', 'sm')}Kürzel ergänzen</button><button type="button" class="btn btn-primary" id="calCOk">Fertig</button></div></div>`, { title: 'Dienstplan-Kürzel' });
+  body.querySelectorAll('[data-code]').forEach(x => x.onclick = () => editCode(id, x.dataset.code));
+  body.querySelector('#calCNew').onclick = () => editCode(id, '');
+  body.querySelector('#calCOk').onclick = () => CA.closeSheet();
+}
+const GUESS = { F: ['Frühdienst', 'frueh', 'busy'], FD: ['Frühdienst', 'frueh', 'busy'], S: ['Spätdienst', 'spaet', 'busy'], SD: ['Spätdienst', 'spaet', 'busy'], N: ['Nachtdienst', 'nacht', 'busy'], ND: ['Nachtdienst', 'nacht', 'busy'], U: ['Urlaub', 'urlaub', 'busy'], UL: ['Urlaub', 'urlaub', 'busy'], X: ['Frei', 'frei', 'free'] };
+function editCode(id, code){
+  const own = myCodes().map[code], g = GUESS[code], cur = own || (code && meaning(code, {})) || (g ? { l: g[0], c: g[1], m: g[2] } : { l: '', c: 'neutral', m: 'busy' });
+  const KIND = [['frueh', 'Frühdienst', 'busy'], ['spaet', 'Spätdienst', 'busy'], ['nacht', 'Nachtdienst', 'busy'], ['ruf', 'Rufdienst', 'near'], ['arbeit', 'Dienst', 'busy'], ['urlaub', 'Urlaub', 'busy'], ['frei', 'Frei', 'free'], ['neutral', 'Sonstiges', 'busy']];
+  let kind = cur.c, mode = cur.m || 'busy', label = cur.l || (kind === 'neutral' ? '' : (KIND.find(k => k[0] === kind) || ['', ''])[1]);
+  if(!code){ kind = 'ruf'; mode = 'near'; label = 'Rufdienst'; }
+  const body = CA.openSheet(`<form class="cal-sheet" autocomplete="off">
+    ${code ? '' : '<label class="field"><span>Kürzel, wie es im Plan steht</span><input class="input" name="code" maxlength="20" required autocapitalize="characters" placeholder="z. B. RD"></label>'}
+    <div class="field"><span class="label">Bedeutung</span><div class="cal-types">${KIND.map(k => `<button type="button" class="chip cal-c-${k[0]}" data-k="${k[0]}" aria-pressed="${k[0] === kind}">${k[1]}</button>`).join('')}</div></div>
+    <label class="field"><span>Anzeigen als</span><input class="input" name="label" maxlength="30" value="${esc(label)}" placeholder="z. B. Rufdienst"></label>
+    <div class="field"><span class="label">In dieser Zeit bin ich</span><div class="cal-types" id="calCM">${Object.keys(MODES).map(m => `<button type="button" class="chip" data-m="${m}" aria-pressed="${m === mode}">${{ busy: 'belegt', near: 'in der Nähe', free: 'frei' }[m]}</button>`).join('')}</div>
+      <p class="hint" id="calCH"></p></div>
+    <div class="btn-row">${own ? '<button type="button" class="btn btn-line" id="calCDel">Zurücksetzen</button>' : '<button type="button" class="btn btn-line" id="calCBack">Zurück</button>'}<button class="btn btn-primary" type="submit">Speichern</button></div></form>`, { title: code ? 'Was heißt „' + code + '“?' : 'Kürzel ergänzen' });
+  const f = body.querySelector('form');
+  const hint = () => { body.querySelector('#calCH').textContent = { busy: 'Die App plant hier nichts ein.', near: 'Zählt als gemeinsame freie Zeit, mit dem Hinweis, dass du in der Nähe bleibst.', free: 'Zählt als ganz normale freie Zeit.' }[mode]; };
+  const setM = m => { mode = m; body.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m)); hint(); };
+  hint();
+  body.querySelectorAll('[data-m]').forEach(b => b.onclick = () => setM(b.dataset.m));
+  body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = KIND.find(x => x[0] === b.dataset.k), names = KIND.map(x => x[1]);
+    if(!f.label.value.trim() || names.includes(f.label.value.trim())) f.label.value = k[0] === 'neutral' ? '' : k[1];
+    kind = k[0]; body.querySelectorAll('[data-k]').forEach(c => c.setAttribute('aria-pressed', c === b)); setM(k[2]); });
+  const store = async (c, v) => {
+    const all = Object.assign({}, CA.state.calcodes || {}), mine = Object.assign({}, myCodes().map);
+    if(v) mine[c] = v; else delete mine[c];
+    all[CA.me.id] = { at: Date.now(), map: mine };
+    const p = CA.save('calcodes', all); memo = null; openCodes(id); await p; await saveMine(); CA.rerender(); refreshMine(true);
+  };
+  f.onsubmit = e => { e.preventDefault(); const c = code || normCode(f.code.value); if(!c){ f.code.focus(); return; }
+    CA.toast('Gespeichert'); store(c, { l: f.label.value.trim().slice(0, 30) || c, c: kind, m: mode }); };
+  const d = body.querySelector('#calCDel'); if(d) d.onclick = () => store(code, null);
+  const bk = body.querySelector('#calCBack'); if(bk) bk.onclick = () => openCodes(id);
 }
 function openSource(id){
   const L = loc(), s = L.src.find(x => x.id === id); if(!s) return;
@@ -756,8 +851,10 @@ function openSource(id){
       <label class="cal-tog"><span class="grow"><b>Details teilen</b><small>${esc(pn)} sieht die Titel deiner Termine.</small></span><input type="checkbox" class="toggle" id="calSDet" ${s.details ? 'checked' : ''}></label>
       <label class="cal-tog"><span class="grow"><b>Ganztägige Termine zählen</b><small>als belegt bei der Suche nach freier Zeit</small></span><input type="checkbox" class="toggle" id="calSInc" ${s.inc !== false ? 'checked' : ''}></label>
     </div>
-    <div class="btn-row"><button class="btn btn-line" id="calSRef">↻ Neu laden</button><button class="btn btn-primary" id="calSSave">Speichern</button></div>
+    <button class="btn btn-soft btn-block" id="calSCodes" style="margin-top:14px">Kürzel zuordnen${openCodesOf(id).length ? ` (${openCodesOf(id).length} offen)` : ''}</button>
+    <div class="btn-row"><button class="btn btn-line" id="calSRef">Neu laden</button><button class="btn btn-primary" id="calSSave">Speichern</button></div>
     <button class="btn btn-ghost btn-block" id="calSDel" style="margin-top:8px;color:var(--danger)">${CA.icon('trash', 'sm')}Kalender trennen</button></div>`, { title: '🗓️ ' + s.label });
+  body.querySelector('#calSCodes').onclick = () => openCodes(id);
   body.querySelector('#calSSave').onclick = async () => {
     const L2 = loc(), s2 = L2.src.find(x => x.id === id); if(!s2) return CA.closeSheet();
     s2.label = (body.querySelector('#calSLabel').value.trim() || s2.label).slice(0, 30);
@@ -766,7 +863,7 @@ function openSource(id){
   };
   body.querySelector('#calSRef').onclick = async e => {
     const b = e.currentTarget; b.disabled = true; b.textContent = 'Lädt …';
-    try{ await loadIcal(); }catch(err){ CA.toast('Der Kalender-Baustein lädt gerade nicht.'); b.disabled = false; b.textContent = '↻ Neu laden'; return; }
+    try{ await loadIcal(); }catch(err){ CA.toast('Der Kalender-Baustein lädt gerade nicht.'); b.disabled = false; b.textContent = 'Neu laden'; return; }
     const L2 = loc(), s2 = L2.src.find(x => x.id === id); const ok = await refreshOne(s2, L2); setLoc(L2);
     CA.closeSheet();
     if(ok){ await saveMine(); CA.toast('Frisch geladen'); } else { CA.rerender(); CA.toast(s2.err, 6000); }
@@ -796,8 +893,8 @@ function openEntry(id, dayMs){
   const from = x && !x.allDay ? timeVal(x.start) : def[1] || '09:00', to = x && !x.allDay ? timeVal(x.end) : def[2] || '17:00';
   let who = x ? x.memberId : me.id;
   const whoOpts = [[me.id, 'Ich']].concat(p ? [[p.id, nm(p)], ['both', 'Wir beide']] : []);
-  const types = ['homeoffice', 'urlaub', 'arbeit', 'termin', 'sonstiges'];
-  const cats = { homeoffice: 'ho', urlaub: 'urlaub', arbeit: 'arbeit', termin: 'termin', sonstiges: 'neutral' };
+  const types = ['homeoffice', 'urlaub', 'arbeit', 'ruf', 'termin', 'sonstiges'];
+  const cats = { homeoffice: 'ho', urlaub: 'urlaub', arbeit: 'arbeit', ruf: 'ruf', termin: 'termin', sonstiges: 'neutral' };
   const body = CA.openSheet(`<form class="cal-sheet" id="calFEnt" autocomplete="off">
     <div class="cal-types" role="radiogroup" aria-label="Art">${types.map(k => `<button type="button" class="chip cal-c-${cats[k]}" role="radio" data-t="${k}" aria-pressed="${k === type}">${ENTRY[k][0]} ${ENTRY[k][1]}</button>`).join('')}</div>
     ${whoOpts.length > 1 ? `<div class="field"><span class="label">Für wen?</span><div class="seg" id="calWho">${whoOpts.map(([v, l]) => `<button type="button" data-v="${esc(v)}" aria-pressed="${v === who}">${esc(l)}</button>`).join('')}</div></div>` : ''}
@@ -938,7 +1035,7 @@ function homeCard(){
     const tx = missTxt(unknown(o.ppl)); main = `<b>${esc(tx[0])}</b><p class="muted">${esc(tx[1])}</p>`;
   } else if(o.free){
     const tn = o.freeI === 0 ? 'Heute' : o.freeI === 1 ? 'Morgen' : wdShort(o.free[0]);
-    main = `<b>${tn} ab ${hm(o.free[0])} habt ihr beide Zeit</b><p class="muted">frei bis ${hm(o.free[1])} Uhr · ${o.cnt} ${o.cnt === 1 ? 'freier Abend' : 'freie Abende'} diese Woche</p>`;
+    main = `<b>${tn} ab ${hm(o.free[0])} habt ihr beide Zeit</b><p class="muted">frei bis ${hm(o.free[1])} Uhr · ${o.cnt} ${o.cnt === 1 ? 'freier Abend' : 'freie Abende'} diese Woche${nearTxt(o.ppl, o.free[0], o.free[1]) ? '<br>' + esc(nearTxt(o.ppl, o.free[0], o.free[1])) : ''}</p>`;
   } else if(hasCal){
     main = `<b>Diese Woche kein gemeinsamer freier Abend</b><p class="muted">Im Kalender siehst du kürzere freie Zeiten.</p>`;
   } else {

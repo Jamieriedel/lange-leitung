@@ -296,3 +296,9 @@ Module sollten zusätzlich testen: Daten über `CA.state` prüfen, beide Kontext
 - **Module ohne Tab:** `CA.register({ id, tab: false, homeCard })` – siehe `modules/love.js` (Frage des Tages, Zettel).
 - `ical.min.js` liegt lokal in `vendor/`. Keine Skripte von fremden Hosts laden.
 - **Tests:** gegen die echte Laufzeit mit `wrangler dev --local`, nicht nur gegen einen nachgebauten Server.
+
+## Nachtrag 1.3
+
+- **Zyklus:** Eisprung = Ø-Zyklus − 12 Tage, als Zeitraum (kürzester − 14 bis längster − 11). `usual()` lässt vergessene Perioden aus dem Schnitt. `cycle.horm` (hormonelle Verhütung) schaltet Phasen, Eisprung und fruchtbare Tage für beide ab; der Partner bekommt immer `shown()` statt `share()`.
+- **Import:** `modules/cycleimport.js` (Clue, Flo, Apple Health, drip, CSV, Datumsliste) liest nur auf dem Gerät. `vendor/zip.min.js` (zip.js, BSD-3) wird erst bei ZIP-Dateien geladen. Importierte Einträge tragen `imp:<Zeit>`, damit der letzte Import löschbar ist.
+- **Dienstplan-Kürzel:** Key `calcodes {memberId:{at,map:{KÜRZEL:{l,c,m}}}}`. Roh-Titel bleiben lokal, `apply()` übersetzt beim Anzeigen und Teilen. Blöcke: `[s,e,allDay,titel?,kategorie?,'near'|'free'?]`; `near` und `free` zählen nicht als belegt. `cv` im Kalender sorgt für erneutes Teilen nach Änderungen. „RD“/„Rufdienst“ ist ab Werk `near`.

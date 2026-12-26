@@ -1,6 +1,6 @@
 /* Couple-App – Modul „Zyklus“ (order 20)
    Periode, Vorhersage, Phasen, Stimmung/Symptome, Freigaben für den Partner, Schwangerschafts-Modus.
-   Keys: cycle {owner, cyc, per, since, at}
+   Keys: cycle {owner, cyc, per, horm, since, at}
          cyclelog [{id, type:'period', date, end|null, at}  – eine Periode (Start/Ende)
                    {id:'day'+YYYYMMDD, type:'day', date, flow, symptoms[], mood, tags[], note, temp, test, sex, at}]
          cycleshare {period, phases, fertile, symptoms, mood}
@@ -94,6 +94,7 @@
 .cy-lq{font-size:18px;line-height:1.4;font-weight:600;text-wrap:pretty}
 .cy-dd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .cy-dd b{display:block;font-size:14px;margin-bottom:4px}.cy-dd b.ok{color:var(--ok)}.cy-dd b.no{color:var(--danger)}
+.cy-how{border:0;background:none;padding:6px 2px;font:inherit;font-weight:700;color:var(--accent-ink);text-decoration:underline;text-underline-offset:3px}
 .cy-dd p{font-size:15px;line-height:1.35;margin-top:6px;overflow-wrap:break-word;hyphens:auto}
 .cy-setup .cy-duo{margin-bottom:12px}
 .cy-setup .cy-duo .mascot{width:96px}
@@ -112,16 +113,18 @@
   const PH = {
     men:{ s:'Wärme und Ruhe helfen oft', n:'Menstruation', e:'🌹', me:'Wärme, Ruhe und leichte Bewegung helfen vielen gegen Krämpfe.',
           pa:n => `Viele haben jetzt Schmerzen und sind müde. Frag ${n}, was gerade hilft, und nimm im Haushalt etwas ab.` },
-    fol:{ s:'Die Energie steigt meist wieder', n:'Follikelphase', e:'🌱', me:'Die Energie steigt meist wieder – gute Zeit für Neues, Sport und Pläne.',
-          pa:() => 'Die Energie kommt meist zurück. Gute Zeit, um etwas zu unternehmen.' },
-    ovu:{ s:'Viele fühlen sich jetzt am fittesten', n:'Eisprung', e:'🌸', me:'Rund um den Eisprung fühlen sich viele besonders wohl und energiegeladen.',
-          pa:() => 'Viele fühlen sich jetzt am fittesten. In diesen Tagen ist eine Schwangerschaft am wahrscheinlichsten.' },
+    fol:{ s:'Die Energie steigt meist wieder', n:'Follikelphase', e:'🌱', me:'Bei vielen steigt die Energie nach der Periode wieder. Das ist aber von Person zu Person verschieden.',
+          pa:() => 'Bei vielen kommt die Energie jetzt zurück. Oft eine gute Zeit, um etwas zu unternehmen.' },
+    ovu:{ s:'Ungefährer Zeitraum', n:'Um den Eisprung', e:'🌸', me:'Manche fühlen sich jetzt besonders fit oder spüren ein Ziehen im Unterbauch, andere merken nichts. Der genaue Tag lässt sich ohne Test nicht berechnen.',
+          pa:() => 'Manche fühlen sich jetzt besonders fit, andere merken nichts. In den Tagen vor dem Eisprung und am Tag selbst ist eine Schwangerschaft am wahrscheinlichsten.' },
     lut:{ s:'Die Energie lässt oft etwas nach', n:'Lutealphase', e:'🌙', me:'Die Energie lässt bei vielen etwas nach. Plan ruhig Pausen ein.',
           pa:() => 'Die Energie lässt bei vielen etwas nach. Den Kalender besser nicht zu voll packen.' },
     pms:{ s:'PMS ist jetzt möglich', n:'Lutealphase', e:'🍫', me:'Kurz vor der Periode sind Müdigkeit, Heißhunger und Gereiztheit häufig. Genug Schlaf hilft.',
           pa:() => 'Kurz vor der Periode sind Müdigkeit und Gereiztheit häufig. Nimm es nicht persönlich.' },
     late:{ s:'Etwas später als berechnet', n:'Periode erwartet', e:'⏳', me:'Stress, Reisen oder Krankheit können den Zyklus verschieben. Wenn du unsicher bist, hilft ein Test oder deine Ärztin.',
-          pa:() => 'Verschiebungen sind normal und haben viele Gründe. Setz niemanden unter Druck.' }
+          pa:() => 'Verschiebungen sind normal und haben viele Gründe. Setz niemanden unter Druck.' },
+    horm:{ s:'', n:'Ohne Phasen', e:'🌿', me:'Hormonelle Verhütung unterdrückt oder verändert den natürlichen Zyklus. Deshalb zeigt die App hier keine Phasen, keinen Eisprung und keine fruchtbaren Tage. Blutungen, Stimmung und Symptome kannst du ganz normal eintragen.',
+          pa:() => '' }
   };
   /* ---------- Lagebericht: die Phase für den Partner, nicht ganz ernst ----------
      Regeln: Der Witz geht auf den, der liest. Nur aus Daten, die freigegeben sind. Abschaltbar von beiden. Bei „überfällig“ keine Witze. */
@@ -203,6 +206,7 @@
 
   /* ============================ Helfer ============================ */
   let C = window.CA;
+  let epAll = false;
   let calMonth = null;          // 'YYYY-MM-01' des angezeigten Monats
   const today = () => C.fmt.iso(C.fmt.today());
   const add = (iso, n) => { const d = C.fmt.parse(iso); d.setDate(d.getDate() + n); return C.fmt.iso(d); };
@@ -346,6 +350,8 @@
   }
   const isOwnerSync = () => { const o = cfg().owner; return !!(o && C.me && o === C.me.id); };
   const share = () => Object.assign({}, DEF_SHARE, C.state.cycleshare || {});
+  // Was der Partner wirklich sieht: bei hormoneller Verhütung gibt es keine Phasen und fruchtbaren Tage
+  const shown = () => cfg().horm ? Object.assign(share(), { phases: false, fertile: false }) : share();
   const preg = () => C.state.preg || {};
   function ownerMember(){
     const o = cfg().owner; if(!o) return null;
@@ -372,46 +378,56 @@
     });
     const lens = [];
     for(let i = 1; i < eps.length; i++){ const l = diff(eps[i - 1].date, eps[i].date); if(l >= 15 && l <= 90) lens.push(l); }
-    const recent = lens.slice(-6);
+    const ok = usual(lens, defCyc), recent = ok.slice(-6), odd = lens.length - ok.length;
     const avg = recent.length ? Math.round(mean(recent)) : defCyc;
     const pls = eps.filter(e => e.end && okDate(e.end)).map(e => diff(e.date, e._end) + 1).filter(x => x >= 1 && x <= 14).slice(-6);
     const per = pls.length ? Math.round(mean(pls)) : defPer;
     const minL = recent.length >= 2 ? Math.min.apply(null, recent) : avg;
     const maxL = recent.length >= 2 ? Math.max.apply(null, recent) : avg;
     const irregular = recent.length >= 2 && maxL - minL >= 7;
-    const M = { t, days, eps, lens, recent, avg, per, minL, maxL, irregular, last: eps[eps.length - 1] || null };
+    const M = { t, days, eps, lens, recent, avg, per, minL, maxL, irregular, odd, horm: !!c.horm, last: eps[eps.length - 1] || null };
     if(!M.last) return M;
     const L = M.last;
     M.day = diff(L.date, t) + 1;
-    let ovDay = clamp(avg - 14, 6, 40);
+    /* Eisprung: im Mittel gut 12 Tage vor der nächsten Periode (Bull et al. 2019, 612.613 Zyklen), aber stark streuend.
+       Deshalb Zeitraum statt Tag: vom kürzesten bis zum längsten der letzten Zyklen, je 14 bzw. 11 Tage zurück. */
+    const baseOv = clamp(avg - 12, 6, 60), bLo = clamp(minL - 14, 5, baseOv), bHi = Math.max(baseOv, maxL - 11);
+    let ovDay = baseOv, ovLo = bLo, ovHi = bHi;
     // positiver Ovulationstest in diesem Zyklus → Eisprung ≈ Folgetag
     const pos = Object.values(days).filter(d => d.test === 'pos' && d.date >= L.date && d.date <= t).sort((a, b) => a.date < b.date ? 1 : -1)[0];
-    if(pos) { ovDay = diff(L.date, pos.date) + 2; M.ovFromTest = true; }
-    M.ovDay = ovDay;
+    if(pos) { ovDay = diff(L.date, pos.date) + 2; ovLo = ovDay - 1; ovHi = ovDay + 1; M.ovFromTest = true; }
+    M.ovDay = ovDay; M.ovLo = ovLo; M.ovHi = ovHi; M.fLo = Math.max(1, ovLo - 5); M.fHi = ovHi;
     M.ovDate = add(L.date, ovDay - 1);
     M.expected = add(L.date, avg);
-    M.late = L._open ? 0 : Math.max(0, diff(irregular ? add(L.date, maxL) : M.expected, t));
+    M.late = L._open || M.horm ? 0 : Math.max(0, diff(irregular ? add(L.date, maxL) : M.expected, t));
     M.next = M.expected < t ? t : M.expected;
     M.inNext = diff(t, M.next);
     M.lo = Math.max(0, diff(t, add(L.date, minL))); M.hi = Math.max(0, diff(t, add(L.date, maxL)));
     M.phase = phaseAt(M, M.day, L);
-    M.fertileNow = M.day >= ovDay - 5 && M.day <= ovDay + 1;
+    M.fertileNow = !M.horm && M.day >= M.fLo && M.day <= M.fHi;
     // Zeiträume für den Kalender: aktueller + 5 künftige Zyklen
     M.predPer = []; M.fert = []; M.ovu = new Set();
     if(L._open){ const pe = add(L.date, per - 1); if(pe > t) M.predPer.push([add(t, 1), pe]); }
-    M.fert.push([add(L.date, ovDay - 6), add(L.date, ovDay)]); M.ovu.add(M.ovDate);
-    const baseOv = clamp(avg - 14, 6, 40);
+    if(!M.horm){ M.fert.push([add(L.date, M.fLo - 1), add(L.date, M.fHi - 1)]); M.ovu.add(M.ovDate); }
     for(let k = 0; k < 6; k++){
       const s = add(M.next, k * avg);
       M.predPer.push([s, add(s, per - 1)]);
-      M.fert.push([add(s, baseOv - 6), add(s, baseOv)]); M.ovu.add(add(s, baseOv - 1));
+      if(!M.horm){ M.fert.push([add(s, Math.max(1, bLo - 5) - 1), add(s, bHi - 1)]); M.ovu.add(add(s, baseOv - 1)); }
     }
     return M;
+  }
+  // Nur plausible Zykluslängen: ein doppelt so langer Abstand ist fast immer eine vergessene Periode, ein sehr kurzer eine Zwischenblutung
+  function usual(lens, def){
+    if(!lens.length) return [];
+    const a = lens.slice(-12).sort((x, y) => x - y), h = a.length >> 1;
+    const med = a.length >= 3 ? (a.length % 2 ? a[h] : (a[h - 1] + a[h]) / 2) : def;
+    return lens.filter(l => l <= med * 1.75 && l >= med * 0.55);
   }
   function clamp(x, a, b){ return Math.max(a, Math.min(b, isNaN(x) ? a : x)); }
   function phaseAt(M, d, L){
     if(L && L._open) return 'men';
     if(L && d <= diff(L.date, L._end) + 1) return 'men';
+    if(M.horm) return 'horm';
     if(d >= M.ovDay - 1 && d <= M.ovDay + 1) return 'ovu';
     if(d < M.ovDay - 1) return 'fol';
     if(d <= M.avg) return d > M.avg - 5 ? 'pms' : 'lut';
@@ -446,12 +462,14 @@
   // „Periode in 4 Tagen“ / „Periode seit 2 Tagen erwartet“
   function ownerHead(M){
     if(M.last._open) return `Tag ${M.day} deiner Periode`;
+    if(M.horm && M.expected < M.t) return 'Keine Blutung eingetragen';
     if(M.late > 0) return `Periode ${lateTxt(M.late)} erwartet`;
     if(!M.irregular && M.inNext === 0) return 'Periode heute erwartet';
     return `Periode ${nextText(M)}`;
   }
   function partnerHead(M, on){
     if(M.last._open) return `${on} ist an Tag ${M.day} der Periode`;
+    if(M.horm && M.expected < M.t) return `${on} hat gerade keine Periode`;
     if(M.late > 0) return `${on}s Periode ist ${lateTxt(M.late)} fällig`;
     if(!M.irregular && M.inNext === 0) return `${on}s Periode ist heute erwartet`;
     return `${on}s Periode kommt ${nextText(M)}`;
@@ -474,7 +492,7 @@
     if(before) return Object.assign(strip(before), { date: iso });
     return { id: C.uuid(), type: 'period', date: iso, end: iso === M.t ? null : iso };
   }
-  const strip = e => { const o = Object.assign({}, e); delete o._end; delete o._open; return o; };
+  const strip = e => { const o = Object.assign({}, e); delete o._end; delete o._open; delete o.imp; return o; };
 
   /* ============================ Bausteine ============================ */
   function ring(M, view){
@@ -486,8 +504,9 @@
       let ph;
       if(d <= perEnd) ph = 'men';
       else if(d > M.avg) ph = 'late';
+      else if(M.horm) ph = 'late';
       else if(view.fertile && d === M.ovDay) ph = 'ovu';
-      else if(view.fertile && d >= M.ovDay - 5 && d <= M.ovDay + 1) ph = 'fer';
+      else if(view.fertile && d >= M.fLo && d <= M.fHi) ph = 'fer';
       else if(d < M.ovDay) ph = 'fol';
       else ph = 'lut';
       if(!view.period && ph === 'men') ph = view.phases ? 'men' : 'fol';
@@ -505,7 +524,7 @@
     const it = [];
     if(view.period || view.phases) it.push(['var(--cy-men)', 'Periode']);
     if(view.phases){ it.push(['var(--cy-fol)', 'Follikel']); it.push(['var(--cy-lut)', 'Luteal']); }
-    if(view.fertile){ it.push(['var(--cy-fer)', 'Fruchtbar']); it.push(['var(--cy-ovu)', 'Eisprung']); }
+    if(view.fertile){ it.push(['var(--cy-fer)', 'Fruchtbar möglich']); it.push(['var(--cy-ovu)', 'Eisprung geschätzt']); }
     return `<div class="cy-legend">${it.map(x => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join('')}</div>`;
   }
   function calendar(M, view, canLog){
@@ -520,7 +539,7 @@
       const iso = C.fmt.iso(new Date(y, mo, d)), s = dayStatus(M, iso, view), dl = M.days[iso];
       const cls = ['cy-d', s.per && 'per', s.pred && 'pred', s.fer && 'fer', s.ovu && 'ovu', iso === t && 'tod', iso > t && 'fut'].filter(Boolean).join(' ');
       const dot = dl && ((canLog && hasData(dl)) || (!canLog && view.symptoms && (dl.symptoms || []).length)) ? '<i class="cy-dt"></i>' : '';
-      const lab = C.fmt.dateLong(C.fmt.parse(iso)) + (s.per ? ', Periode' : s.pred ? ', Periode erwartet' : '') + (s.ovu ? ', Eisprung' : s.fer ? ', fruchtbar' : '');
+      const lab = C.fmt.dateLong(C.fmt.parse(iso)) + (s.per ? ', Periode' : s.pred ? ', Periode erwartet' : '') + (s.ovu ? ', Eisprung geschätzt' : s.fer ? ', fruchtbar möglich' : '');
       cells += `<button class="${cls}" data-cy-day="${iso}" ${!canLog || iso > t ? 'disabled' : ''} aria-label="${esc(lab)}">${d}${dot}</button>`;
     }
     const lg = [];
@@ -561,7 +580,7 @@
 
   function viewOwner(M){
     const sh = share(), pg = preg();
-    const all = { period:true, phases:true, fertile:true, symptoms:true, mood:true };
+    const all = { period:true, phases:!M.horm, fertile:!M.horm, symptoms:true, mood:true };
     let h = '';
     const ks = keyState();
     if(ks === 'missing' || ks === 'mismatch') h += `<div class="card cy-keywarn" style="margin-bottom:14px"><div class="cy-tip"><span class="cy-emo">🔑</span><div>
@@ -573,11 +592,12 @@
       h += `<div class="card card-hero cy-hero"><div class="cy-duo">${C.memberMascot(C.me, { heart: true, cls:'sway' })}</div>
         <h3 class="cy-headline">Wann hat deine letzte Periode begonnen?</h3>
         <p class="cy-sub">Daraus wird dein Zyklus geschätzt. Je mehr du einträgst, desto genauer wird es.</p>
-        <div class="btn-row"><button class="btn btn-primary" data-cy="start">Hat heute begonnen</button><button class="btn btn-line" data-cy="addper">Datum wählen</button></div></div>`;
+        <div class="btn-row"><button class="btn btn-primary" data-cy="start">Hat heute begonnen</button><button class="btn btn-line" data-cy="addper">Datum wählen</button></div>
+        <button class="btn btn-ghost btn-block" style="margin-top:8px" data-cy="import">Aus anderer App übernehmen</button></div>`;
     } else {
       const ph = PH[M.phase];
       const head = ownerHead(M);
-      const sub = M.last._open ? `Nächste Periode etwa am ${fd(M.expected)}` : M.late > 0 ? 'Die Schätzung verschiebt sich, sobald du einträgst.' : `ca. ${fd(M.next)}${M.irregular ? ' · dein Zyklus schwankt etwas' : ''}`;
+      const sub = M.last._open ? `Nächste Periode etwa am ${fd(M.expected)}` : M.late > 0 ? 'Die Schätzung verschiebt sich, sobald du einträgst.' : M.horm && M.expected < M.t ? '' : `ca. ${fd(M.next)}${M.irregular ? ' · dein Zyklus schwankt etwas' : ''}`;
       h += `<div class="card card-hero cy-hero">
         <p class="cy-kick">${ph.e} ${esc(ph.n)}${M.fertileNow && M.phase !== 'men' ? ' · fruchtbare Tage' : ''}</p>
         <div class="cy-ringbox">${ring(M, all)}<div class="cy-ringc"><small>Zyklustag</small><b>${M.day}</b><span>von ca. ${M.avg}</span></div></div>
@@ -588,26 +608,27 @@
           <button class="btn btn-line" data-cy-day="${M.t}">${C.icon('plus','sm')}Heute eintragen</button></div>
         ${legend(all)}
       </div>`;
-      h += `<div class="card" style="margin-top:14px"><div class="cy-tip"><span class="cy-emo">${ph.e}</span><div><b>${esc(ph.n)}${M.ovFromTest && M.phase === 'ovu' ? ' (laut Test)' : ''}</b><p>${esc(ph.me)}</p></div></div></div>`;
+      h += `<div class="card" style="margin-top:14px"><div class="cy-tip"><span class="cy-emo">${ph.e}</span><div><b>${esc(ph.n)}${M.ovFromTest && M.phase === 'ovu' ? ' (laut Test)' : ''}</b><p>${esc(ph.me)}</p>${!M.horm && !M.last._open && M.day <= M.ovHi ? `<p class="small muted" style="margin-top:6px">Eisprung ${M.ovFromTest ? 'laut Test' : 'geschätzt'} zwischen ${fd(add(M.last.date, M.ovLo - 1))} und ${fd(add(M.last.date, M.ovHi - 1))}.</p>` : ''}</div></div></div>` + hinweis(M);
     }
     // Heute
     const td = M.days[M.t];
     h += `<div class="card card-tap" data-cy-day="${M.t}" style="margin-top:14px"><div class="card-title">${C.icon('heart')}Heute<span class="end">${C.icon('pen','sm')}</span></div>
       ${td && hasData(td) ? todayPills(td, { flow:true, mood:true, symptoms:true, priv:true }) + (td.note ? `<p class="small muted" style="margin-top:8px">${esc(td.note)}</p>` : '') : '<p class="muted small">Wie fühlst du dich? Stimmung, Symptome oder Blutung eintragen.</p>'}</div>`;
     // Kalender
-    h += `<h3 class="section-title">Kalender</h3>` + calendar(M, pg.active ? { period:true, fertile:false } : { period:true, fertile:true }, true);
+    h += `<h3 class="section-title">Kalender</h3>` + calendar(M, pg.active ? { period:true, fertile:false } : { period:true, fertile:!M.horm }, true);
     // Verlauf
     h += `<h3 class="section-title">Verlauf<span class="end"><button class="btn btn-ghost btn-sm" data-cy="addper">${C.icon('plus','sm')}Nachtragen</button></span></h3>`;
     if(M.eps.length){
       if(M.recent.length) h += `<div class="cy-stats" style="margin-bottom:12px"><div><b>${M.avg}</b><span>Ø Zyklus</span></div><div><b>${M.per}</b><span>Ø Periode</span></div><div><b>${M.recent.length >= 2 ? M.minL + '–' + M.maxL : '–'}</b><span>Spanne</span></div></div>`;
-      const rows = M.eps.slice().reverse().slice(0, 12).map((e, i, arr) => {
+      if(M.odd) h += `<p class="hint" style="margin:-2px 4px 12px">${M.odd === 1 ? 'Ein ungewöhnlicher Abstand zählt' : M.odd + ' ungewöhnliche Abstände zählen'} beim Durchschnitt nicht mit. Vielleicht fehlt eine Periode.</p>`;
+      const rows = M.eps.slice().reverse().slice(0, epAll ? 999 : 12).map((e, i, arr) => {
         const idx = M.eps.indexOf(M.eps.find(x => x.id === e.id)), nx = M.eps[idx + 1];
         const cl = nx ? diff(e.date, nx.date) : null;
         const pl = diff(e.date, e._end) + 1;
         const sub = e._open ? `läuft · Tag ${pl}` : `${tage(pl)} Periode${cl ? ' · Zyklus ' + cl + ' Tage' : ' · aktueller Zyklus'}`;
         return `<button class="row" data-cy-ep="${esc(e.id)}"><span class="row-ico">🌹</span><span class="row-main"><b>${fds(e.date)}${e._open ? '' : ' – ' + fds(e._end)}</b><span class="row-sub">${esc(sub)}</span></span><span class="row-end">${C.icon('r','sm')}</span></button>`;
       }).join('');
-      h += `<div class="list">${rows}</div>`;
+      h += `<div class="list">${rows}</div>${!epAll && M.eps.length > 12 ? `<button class="btn btn-ghost btn-sm btn-block" data-cy="epall">Alle ${M.eps.length} anzeigen</button>` : ''}`;
     } else h += `<div class="card card-soft center"><p class="muted small">Noch keine Perioden eingetragen.</p></div>`;
     // Freigaben
     const pn = partnerName();
@@ -615,17 +636,25 @@
     h += `<h3 class="section-title">Für ${esc(pn)}<span class="end">${C.partner ? `<button class="btn btn-ghost btn-sm" data-cy="preview">${ICON_EYE}Vorschau</button>` : ''}</span></h3>
       <div class="card cy-share" style="padding:6px 14px"><p class="small muted" style="padding:10px 4px 6px">Was du hier ausschaltest, zeigt die App ${esc(pn)} nicht an. Periode, Phasen und fruchtbare Tage liegen dabei Ende-zu-Ende verschlüsselt bei euch beiden. Symptome und Stimmung verschlüsselt die App zusätzlich mit deinem privaten Schlüssel, solange du sie nicht teilst.</p>
       ${sw('period','🌹','Periode & Vorhersage','Tag der Periode, nächster Termin')}
-      ${sw('phases','🌙','Zyklusphase & Tipps','Aktuelle Phase mit kurzer Erklärung')}
+      ${M.horm ? '' : sw('phases','🌙','Zyklusphase & Tipps','Aktuelle Phase mit kurzer Erklärung')}
       ${sw('fun','🚨','Lustiger Lagebericht','Zeigt ' + esc(pn) + ' die Phase mit Warnstufe und Humor')}
       ${sw('mood','😊','Stimmung','Deine Stimmung von heute')}
       ${sw('symptoms','🤕','Symptome','Krämpfe, Kopfschmerzen & Co.')}
-      ${sw('fertile','🌸','Fruchtbare Tage','Fruchtbares Fenster & Eisprung')}
+      ${M.horm ? '' : sw('fertile','🌸','Fruchtbare Tage','Ungefährer Zeitraum & Eisprung')}
       <div class="cy-priv" style="padding:4px 0 12px">${C.icon('lock')}<span>Notizen, Temperatur, Tests und „Nähe“ sind mit deinem privaten Schlüssel verschlüsselt – auch ${esc(pn)} kann sie technisch nicht lesen.</span></div></div>`;
     // Schwangerschaft
     if(!pg.active) h += `<div class="card card-tap" data-cy="preg" style="margin-top:14px"><div class="cy-mini"><span class="cy-ico">🤍</span><div class="grow"><b>Wir sind schwanger</b><span class="row-sub">Schwangerschafts-Modus mit Wochen, Babygröße und Countdown</span></div>${C.icon('r')}</div></div>`;
-    h += `<div class="btn-row" style="margin-top:14px"><button class="btn btn-soft btn-sm" data-cy="settings">${ICON_GEAR}Einstellungen</button></div>`;
-    h += `<p class="cy-disc">${DISC}</p>`;
+    h += `<div class="btn-row" style="margin-top:14px"><button class="btn btn-soft btn-sm" data-cy="settings">${ICON_GEAR}Einstellungen</button><button class="btn btn-line btn-sm" data-cy="import">Daten importieren</button></div>`;
+    h += `<p class="cy-disc">${DISC} <button class="cy-how" data-cy="how">Wie wird gerechnet?</button></p>`;
     return h;
+  }
+  // Sachlicher Hinweis, wenn die Werte außerhalb des Üblichen liegen (FIGO: 24–38 Tage, Blutung bis 8 Tage)
+  function hinweis(M){
+    if(M.horm || M.recent.length < 3) return '';
+    const a = [];
+    if(M.avg < 24 || M.avg > 38) a.push(`Deine letzten Zyklen dauern im Schnitt ${M.avg} Tage. Als üblich gelten 24 bis 38.`);
+    if(M.per > 8) a.push(`Deine Periode dauert im Schnitt ${M.per} Tage. Als üblich gelten bis zu 8.`);
+    return a.length ? `<div class="card" style="margin-top:14px"><div class="cy-tip"><span class="cy-emo">📋</span><div><b>Gut zu wissen</b><p>${a.join(' ')} Das muss nichts bedeuten. Sprich es beim nächsten Termin in der Frauenarztpraxis einfach an.</p></div></div></div>` : '';
   }
 
   function viewPartner(M, sh, preview){
@@ -644,7 +673,7 @@
       let head, sub = '';
       if(sh.period){
         head = partnerHead(M, on);
-        sub = M.last._open ? `voraussichtlich noch bis ${fd(add(M.last.date, Math.max(M.per, M.day) - 1))}` : `ca. ${fd(M.next)}`;
+        sub = M.last._open ? `voraussichtlich noch bis ${fd(add(M.last.date, Math.max(M.per, M.day) - 1))}` : M.horm && M.expected < M.t ? '' : `ca. ${fd(M.next)}`;
       } else head = `${on} ist in der ${pp === 'late' ? 'Lutealphase' : ph.n}`;
       if(sh.fertile && M.fertileNow && !M.last._open) sub = (sub ? sub + ' · ' : '') + 'gerade fruchtbare Tage';
       h += `<div class="card card-hero cy-hero"${fun ? ' style="margin-top:14px"' : ''}>
@@ -722,16 +751,20 @@
       <div class="cy-num"><label class="field"><span>Zykluslänge</span><input class="input" type="number" inputmode="numeric" name="c" min="18" max="60" value="28"></label>
       <label class="field"><span>Periodenlänge</span><input class="input" type="number" inputmode="numeric" name="p" min="2" max="10" value="5"></label></div>
       <p class="hint">Weißt du nicht genau? Kein Problem – die Werte lernt die App mit der Zeit selbst.</p>
-      <button class="btn btn-primary btn-block" type="submit">Los geht's 💗</button></form>`, { title: 'Zyklus einrichten' });
+      ${hormRow(false)}
+      <button class="btn btn-primary btn-block" type="submit">Los geht's</button>
+      <button class="btn btn-line btn-block" type="submit" value="import">Aus anderer App übernehmen</button></form>`, { title: 'Zyklus einrichten' });
     b.querySelector('form').onsubmit = async e => {
       e.preventDefault();
-      const f = e.target, d = f.d.value, c = clamp(parseInt(f.c.value, 10) || 28, 18, 60), p = clamp(parseInt(f.p.value, 10) || 5, 2, 10);
+      const imp = e.submitter && e.submitter.value === 'import';
+      const f = e.target, h = f.h.checked, d = imp ? '' : f.d.value, c = clamp(parseInt(f.c.value, 10) || 28, 18, 60), p = clamp(parseInt(f.p.value, 10) || 5, 2, 10);
       C.closeSheet();
-      await C.save('cycle', { owner: C.me.id, cyc: c, per: p, since: today(), at: Date.now() });
+      await C.save('cycle', { owner: C.me.id, cyc: c, per: p, horm: h, since: today(), at: Date.now() });
       await newKey(); migrated = true;
       if(!C.state.cycleshare) await C.save('cycleshare', Object.assign({}, DEF_SHARE));
       if(okDate(d) && d <= today()) await put([{ id: C.uuid(), type: 'period', date: d, end: diff(d, today()) < p ? null : add(d, p - 1) }]);
-      C.toast('Eingerichtet 🌸'); C.rerender();
+      C.rerender(); if(imp) return openImport();
+      C.toast('Eingerichtet 🌸');
     };
   }
   async function openDay(iso){
@@ -853,13 +886,86 @@
     await C.save('preg', Object.assign({}, preg(), { active: false, at: Date.now() }));
     C.rerender();
   }
+  const hormRow = on => `<label class="row" style="padding:12px 2px"><span class="row-main"><b>Ich verhüte hormonell</b><span class="row-sub">Zum Beispiel mit Pille, Ring oder Hormonspirale. Dann zeigt die App euch beiden keine Phasen, keinen Eisprung und keine fruchtbaren Tage.</span></span><input type="checkbox" class="toggle" name="h" ${on ? 'checked' : ''} aria-label="Ich verhüte hormonell"></label>`;
+  function openHow(){
+    const M = model(), a = (u, t) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`;
+    C.openSheet(`<div class="stack">
+      <p><b>Nächste Periode:</b> Durchschnitt deiner letzten bis zu 6 Zyklen${M.recent.length ? ` (gerade ${M.avg} Tage)` : `. Noch fehlt Verlauf, deshalb rechnet die App mit ${M.avg} Tagen`}. Ungewöhnlich lange oder kurze Abstände zählen nicht mit.</p>
+      <p><b>Eisprung:</b> Er liegt im Mittel gut 12 Tage vor der nächsten Periode, schwankt aber stark. Deshalb zeigt die App einen Zeitraum. Ein positiver Ovulationstest geht vor.</p>
+      <p><b>Fruchtbar möglich:</b> 5 Tage vor dem frühesten bis zum spätesten geschätzten Eisprung. Auch außerhalb davon ist eine Schwangerschaft möglich.</p>
+      <p><b>Stimmung und Energie:</b> Das sind allgemeine Erfahrungen. Sie treffen nicht auf jede Frau zu.</p>
+      <p><b>Lagebericht:</b> Reiner Spaß. Er weiß nichts über dich.</p>
+      <p class="small muted">Grundlagen: ${a('https://pmc.ncbi.nlm.nih.gov/articles/PMC6710244', 'Studie mit 612.613 Zyklen')}, ${a('https://pubmed.ncbi.nlm.nih.gov/29763196/', 'FIGO-Richtwerte')}, ${a('https://pmc.ncbi.nlm.nih.gov/articles/PMC27529', 'Studie zum fruchtbaren Zeitraum')}</p>
+      <p class="hint">${DISC}</p></div>`, { title: 'Wie wird gerechnet?' });
+  }
+
+  /* ---------- Import aus anderen Apps ---------- */
+  function lastImport(){
+    const it = C.items('cyclelog').filter(x => x.imp), m = Math.max.apply(null, it.map(x => x.imp).concat(0));
+    return it.filter(x => x.imp === m);
+  }
+  async function undoImport(){
+    const it = lastImport(); if(!it.length) return;
+    const n = it.filter(x => x.type === 'period').length;
+    if(!(await C.confirm(`Den letzten Import löschen (${n === 1 ? '1 Periode' : n + ' Perioden'})? Von Hand Eingetragenes bleibt.`, { title: 'Import löschen?', ok: 'Löschen', danger: true }))) return;
+    await put(it.map(x => ({ id: x.id, deleted: true }))); C.toast('Import gelöscht');
+  }
+  const IMP_ERR = { password: 'Die Datei ist geschützt. Gib das Passwort aus der E-Mail ein.', badpassword: 'Mit diesem Passwort lässt sich die Datei nicht öffnen.',
+    unknown: 'Dieses Format kenne ich nicht. Gib stattdessen unten die ersten Tage deiner Perioden ein.', empty: 'Darin stehen keine Perioden, die ich lesen kann.', offline: 'Gerade keine Verbindung. Versuch es gleich nochmal.' };
+  function openImport(){
+    let file = null;
+    const b = C.openSheet(`<div class="stack">
+      <p class="muted small">Die Datei wird nur auf diesem Handy gelesen und nirgends hochgeladen. Übernommen werden Perioden und Blutungsstärke. Vor dem Speichern siehst du eine Vorschau.</p>
+      <label class="btn btn-primary btn-block" style="position:relative;overflow:hidden">Datei auswählen<input type="file" id="cyImpF" aria-label="Datei auswählen" style="position:absolute;inset:0;opacity:0;font-size:60px"></label>
+      <div id="cyImpP" hidden><label class="field"><span>Passwort der Datei</span><input class="input" type="text" id="cyImpPw" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="btn btn-soft btn-block" id="cyImpGo" style="margin-top:10px">Öffnen</button></div>
+      <p class="small" id="cyImpE" role="alert" style="color:var(--danger)" hidden></p>
+      <details class="cal-help"><summary>Woher bekomme ich die Datei?</summary><dl>
+        <dt>Clue</dt><dd>In den Einstellungen deine Daten anfordern. Du bekommst eine E-Mail mit einer ZIP-Datei und einem Passwort. Der Link gilt nur kurz.</dd>
+        <dt>Flo</dt><dd>Auf dein Profilbild tippen, dann „Hilfe“ und den Support anschreiben: „Bitte schickt mir meine Daten als JSON-Datei.“ Datei und Passwort kommen per E-Mail.</dd>
+        <dt>Apple Health</dt><dd>Health-App, Profilbild oben rechts, „Alle Gesundheitsdaten exportieren“. Die ZIP-Datei in „Dateien“ sichern und hier auswählen. Bei viel Verlauf dauert das etwas.</dd>
+        <dt>Andere Apps</dt><dd>Eine CSV-Datei mit Datum und Blutung klappt oft. Sonst gib die Daten einfach unten ein.</dd></dl></details>
+      <label class="field"><span>Oder Daten eintippen</span><textarea class="textarea" id="cyImpT" rows="4" placeholder="Pro Zeile der erste Tag, gern mit letztem Tag:\n03.11.2026 – 07.11.2026\n01.12.2026"></textarea></label>
+      <button class="btn btn-line btn-block" id="cyImpTx">Weiter</button></div>`, { title: 'Daten importieren' });
+    const $ = q => b.querySelector(q), fail = e => { const c = e && IMP_ERR[e.code] ? e.code : 'unknown'; const m = $('#cyImpE'); m.textContent = IMP_ERR[c]; m.hidden = false; if(c === 'password' || c === 'badpassword'){ $('#cyImpP').hidden = false; $('#cyImpPw').focus(); } };
+    const run = async (btn, fn) => { $('#cyImpE').hidden = true; const t = btn && btn.textContent; if(btn){ btn.disabled = true; btn.textContent = 'Liest …'; } else C.toast('Liest …', 1500);
+      try{ const R = await fn(); if(b.isConnected) openImportPreview(R); }catch(e){ if(b.isConnected) fail(e); } finally { if(btn){ btn.disabled = false; btn.textContent = t; } } };
+    $('#cyImpF').onchange = e => { file = e.target.files[0]; if(!file) return; $('#cyImpP').hidden = true; run(null, () => CAImport.read(file, { today: today() })); e.target.value = ''; };
+    $('#cyImpGo').onclick = e => run(e.currentTarget, () => CAImport.read(file, { today: today(), password: $('#cyImpPw').value.trim() }));
+    $('#cyImpTx').onclick = e => run(e.currentTarget, async () => CAImport.text($('#cyImpT').value, { today: today() }));
+  }
+  function openImportPreview(R){
+    const M = model(), t = today(), all = CAImport.periods(R, { today: t, per: M.per });
+    // Vorhandenes hat Vorrang: alles, was sich mit einer eingetragenen Periode überschneidet oder direkt anschließt, bleibt weg
+    const neu = all.filter(p => !M.eps.some(e => p.date <= add(e._end, 3) && (p.end || t) >= add(e.date, -3))), dup = all.length - neu.length;
+    const since = add(t, -730), days = Object.keys(R.days).filter(d => R.days[d] && d >= since && d <= t && !M.days[d]);
+    if(!neu.length && !days.length) return C.openSheet(`<p>${all.length ? 'Alle Perioden aus der Datei sind schon eingetragen.' : 'In der Datei stehen keine Perioden.'}</p>`, { title: 'Nichts Neues' });
+    const cl = usual(neu.slice(1).map((p, i) => diff(neu[i].date, p.date)).filter(l => l >= 15 && l <= 90), M.avg).slice(-6), est = neu.filter(p => p.est).length;
+    const row = p => `<div class="row"><span class="row-main"><b>${esc(C.fmt.date(C.fmt.parse(p.date), { day: 'numeric', month: 'short', year: 'numeric' }))}${p.end ? ' – ' + fds(p.end) : ''}</b><span class="row-sub">${p.end ? tage(diff(p.date, p.end) + 1) + (p.est ? ', Ende geschätzt' : '') : 'läuft noch'}</span></span></div>`;
+    const info = [dup && (dup === 1 ? '1 Periode ist schon eingetragen und bleibt, wie sie ist.' : dup + ' Perioden sind schon eingetragen und bleiben, wie sie sind.'),
+      est && 'Wo kein letzter Tag stand, habe ich ihn geschätzt. Du kannst ihn im Verlauf ändern.', days.length && 'Die Blutungsstärke übernehme ich für die letzten 2 Jahre.', R.skipped && 'Schmierblutungen und andere Einträge wie Stimmung oder Notizen werden nicht übernommen.', R.bad && (R.bad === 1 ? 'Eine Angabe hatte' : R.bad + ' Angaben hatten') + ' kein brauchbares Datum.'].filter(Boolean);
+    const b = C.openSheet(`<div class="stack"><p><b>${neu.length === 1 ? '1 Periode' : neu.length + ' Perioden'}</b>${R.source === 'Liste' || R.source === 'CSV' ? '' : ' aus ' + esc(R.source)}${cl.length ? `, im Schnitt alle ${Math.round(mean(cl))} Tage` : ''}. Stimmt das so?</p>
+      ${neu.length ? `<div class="list" style="max-height:38vh;overflow:auto">${neu.slice().reverse().map(row).join('')}</div>` : ''}
+      ${info.map(x => `<p class="hint">${esc(x)}</p>`).join('')}
+      <button class="btn btn-primary btn-block" id="cyImpOk">Übernehmen</button><button class="btn btn-ghost btn-block" id="cyImpNo">Abbrechen</button></div>`, { title: 'Vorschau' });
+    b.querySelector('#cyImpNo').onclick = () => C.closeSheet();
+    b.querySelector('#cyImpOk').onclick = async e => {
+      e.currentTarget.disabled = true; const imp = Date.now();
+      C.closeSheet();
+      await put(neu.map(p => ({ id: C.uuid(), type: 'period', date: p.date, end: p.end, imp })).concat(days.map(d => ({ id: dayId(d), type: 'day', date: d, flow: R.days[d], imp }))));
+      C.toast(neu.length === 1 ? '1 Periode übernommen' : neu.length + ' Perioden übernommen', 3500);
+    };
+  }
   function openSettings(){
     const c = cfg();
     const b = C.openSheet(`<form id="cyfSet" class="stack">
       <p class="muted small">Diese Werte nutzt die App, solange es noch wenig Verlauf gibt.</p>
       <div class="cy-num"><label class="field"><span>Zykluslänge</span><input class="input" type="number" inputmode="numeric" name="c" min="18" max="60" value="${+c.cyc || 28}"></label>
       <label class="field"><span>Periodenlänge</span><input class="input" type="number" inputmode="numeric" name="p" min="2" max="10" value="${+c.per || 5}"></label></div>
+      ${hormRow(c.horm)}
       <button class="btn btn-primary btn-block" type="submit">Speichern</button>
+      <hr style="border:0;border-top:1px solid var(--line);margin:22px 0 8px">
+      <span class="label">Daten aus anderer App</span>
+      <div class="btn-row"><button type="button" class="btn btn-soft" data-cy-imp>Importieren</button>${lastImport().length ? '<button type="button" class="btn btn-line" data-cy-undo>Letzten Import löschen</button>' : ''}</div>
       <hr style="border:0;border-top:1px solid var(--line);margin:22px 0 8px">
       <span class="label">🔑 Privater Schlüssel</span>
       <p class="small muted">Verschlüsselt deine privaten Details. Er liegt nur auf deinen Geräten – beim Abmelden ist er von diesem Gerät weg.</p>
@@ -870,9 +976,11 @@
     const f = b.querySelector('form');
     f.onsubmit = async e => {
       e.preventDefault(); C.closeSheet();
-      await C.save('cycle', Object.assign({}, cfg(), { cyc: clamp(parseInt(f.c.value, 10) || 28, 18, 60), per: clamp(parseInt(f.p.value, 10) || 5, 2, 10), at: Date.now() }));
+      await C.save('cycle', Object.assign({}, cfg(), { cyc: clamp(parseInt(f.c.value, 10) || 28, 18, 60), per: clamp(parseInt(f.p.value, 10) || 5, 2, 10), horm: f.h.checked, at: Date.now() }));
       C.rerender(); C.toast('Gespeichert');
     };
+    f.querySelector('[data-cy-imp]').onclick = () => openImport();
+    const un = f.querySelector('[data-cy-undo]'); if(un) un.onclick = undoImport;
     f.querySelector('[data-cy-pk=show]').onclick = () => openKeyShow();
     f.querySelector('[data-cy-pk=import]').onclick = () => openKeyImport();
     f.querySelector('[data-cy-wipe]').onclick = async () => {
@@ -939,7 +1047,7 @@
   }
   function viewPartnerAs(M){
     // Partner-Ansicht ohne Kalender-Interaktion; Name des Owners bleibt korrekt
-    return viewPartner(M, share(), true).replace(/data-cy-day="[^"]*"/g, '').replace(/data-cy-mon="[^"]*"/g, 'disabled');
+    return viewPartner(M, shown(), true).replace(/data-cy-day="[^"]*"/g, '').replace(/data-cy-mon="[^"]*"/g, 'disabled');
   }
 
   async function startPeriod(){
@@ -968,7 +1076,7 @@
       let html;
       if(!o) html = viewSetup();
       else if(isOwner()) html = viewOwner(M);
-      else html = viewPartner(M, share());
+      else html = viewPartner(M, shown());
       root.innerHTML = `<div class="cy-wrap">${html}</div>`;
       root.querySelectorAll('[data-cy]').forEach(b => b.onclick = e => {
         e.stopPropagation();
@@ -980,6 +1088,9 @@
         else if(a === 'preg') openPreg();
         else if(a === 'pregend') endPreg();
         else if(a === 'settings') openSettings();
+        else if(a === 'import') openImport();
+        else if(a === 'how') openHow();
+        else if(a === 'epall'){ epAll = true; C.rerender(); }
         else if(a === 'pkimport') openKeyImport();
         else if(a === 'pknew') confirmNewKey();
         else if(a === 'preview') openPreview();
@@ -1020,7 +1131,7 @@
         if(M.last._open) return card('🌹', `Tag ${M.day} deiner Periode`, `Zyklustag ${M.day}`);
         return card(PH[M.phase].e, ownerHead(M), `Zyklustag ${M.day} · ${PH[M.phase].n}`);
       }
-      const sh = share(), lp = sh.fun && funPref() ? lagePhase(M, sh) : null;
+      const sh = shown(), lp = sh.fun && funPref() ? lagePhase(M, sh) : null;
       if(lp && lp !== 'late'){
         const G = LAGE[lageKey(M, lp)];
         return `<div class="card card-tap cy-lage" data-lv="${G.lv}" data-goto="cycle"><div class="cy-mini">${wurm(G.lv, 50)}<div class="grow"><b>${esc(G.t)} ${G.e}</b><div class="cy-meter">${[1,2,3,4,5].map(i => `<i class="${i <= G.lv ? 'on' : ''}"></i>`).join('')}</div><span class="row-sub">${esc(sh.period ? partnerHead(M, on) : G.s(on)[tagNr(M.t) % G.s(on).length])}</span></div>${C.icon('r')}</div></div>`;
