@@ -134,7 +134,7 @@ function* expand(start, rule, untilMs, rangeEnd) {
   }
 }
 
-export function parseBusy(text, horizonDays = 90, now = Date.now()) {
+export function parseBusy(text, horizonDays = 90, now = Date.now(), withTitles = false) {
   const rs = now - DAY, re = now + horizonDays * DAY;
   const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
   const events = []; let cur = null, depth = 0;
@@ -157,13 +157,16 @@ export function parseBusy(text, horizonDays = 90, now = Date.now()) {
     else if (name === 'RECURRENCE-ID') cur.rid = parseDT(val, params);
     else if (name === 'UID') cur.uid = val;
     else if (name === 'STATUS') cur.status = val.toUpperCase();
+    else if (name === 'SUMMARY' && withTitles) cur.title = unescapeText(val).trim().slice(0, 60);
   }
   // Einzeln geänderte Termine einer Serie
   const overridden = {};
   for (const e of events) if (e.rid && e.uid) (overridden[e.uid] = overridden[e.uid] || new Set()).add(toMs(e.rid));
   const out = [];
-  const push = (s, e, ad) => { if (e > rs && s < re && e > s) out.push([Math.max(s, rs), Math.min(e, re), ad ? 1 : 0]); };
+  let title = '';
+  const push = (s, e, ad) => { if (e > rs && s < re && e > s) out.push(withTitles ? [Math.max(s, rs), Math.min(e, re), ad ? 1 : 0, title] : [Math.max(s, rs), Math.min(e, re), ad ? 1 : 0]); };
   for (const e of events) {
+    title = e.title || '';
     if (!e.start || e.status === 'CANCELLED') continue;
     const sMs = toMs(e.start);
     let len;
@@ -182,8 +185,10 @@ export function parseBusy(text, horizonDays = 90, now = Date.now()) {
       }
     } else push(sMs, sMs + len, e.start.date);
   }
-  return merge(out);
+  return withTitles ? mergeTitled(out) : merge(out);
 }
+// ICS-Text-Escapes auflösen: \\ \; \, \n
+function unescapeText(v) { return v.replace(/\\([\\;,nN])/g, (m, c) => (c === 'n' || c === 'N') ? '\n' : c); }
 function occEndAllDay(occMs, len) {
   const days = Math.max(1, Math.round(len / DAY));
   const p = {}; zoneOk(HOME_TZ); for (const x of fmtCache[HOME_TZ].formatToParts(new Date(occMs))) p[x.type] = x.value;
@@ -196,6 +201,20 @@ function merge(out) {
     for (const b of arr) {
       const last = merged.length && merged[merged.length - 1][2] === flag ? merged[merged.length - 1] : null;
       if (last && b[0] <= last[1]) last[1] = Math.max(last[1], b[1]); else merged.push([...b]);
+    }
+  }
+  return merged;
+}
+// Mit Titeln: nur überlappende Blöcke mit identischem Titel zusammenfassen
+function mergeTitled(out) {
+  const merged = [];
+  for (const flag of [0, 1]) {
+    const arr = out.filter(x => x[2] === flag).sort((a, b) => a[0] - b[0]);
+    const last = new Map();
+    for (const b of arr) {
+      const l = last.get(b[3]);
+      if (l && b[0] <= l[1]) l[1] = Math.max(l[1], b[1]);
+      else { const n = [...b]; merged.push(n); last.set(b[3], n); }
     }
   }
   return merged;

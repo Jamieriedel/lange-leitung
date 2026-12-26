@@ -75,7 +75,7 @@
 
   /* Tabs */
   .maintabs{display:flex;gap:4px;margin:24px 0 0;border-bottom:1px solid var(--line)}
-  .mtab{border:0;background:none;color:var(--muted);font-weight:600;font-size:16px;padding:12px;display:flex;align-items:center;gap:7px;border-bottom:3px solid transparent;margin-bottom:-1px}
+  .mtab{border:0;background:none;color:var(--muted);font-weight:600;font-size:16px;padding:12px 10px;display:flex;align-items:center;gap:7px;border-bottom:3px solid transparent;margin-bottom:-1px}
   .mtab.active{color:var(--act-ink);border-bottom-color:var(--act)}
 
   /* Bereiche */
@@ -100,7 +100,7 @@
   input:focus,select:focus{outline:none;border-color:var(--act);box-shadow:0 0 0 1px var(--act)}
   .f{margin-top:14px}
   .f:first-child{margin-top:0}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
   .inline{display:flex;gap:8px}
   .inline>input{flex:1}
   .chk{display:flex;align-items:center;gap:10px;font-weight:450;color:var(--muted);margin:14px 0 0;min-height:32px;cursor:pointer}
@@ -346,11 +346,134 @@
   .tour .btn-next{background:#fff;color:#2b1840}
   .dots{display:none}
 
+  /* Woche: Farben je Art (Rufdienst, Früh, Spät, …) */
+  :root{
+    --ruf-bg:#efe4ff; --ruf-ink:#52268f; --ruf:#8b5cf6;
+    --nacht-bg:#dfe5f8; --nacht-ink:#1c2a5e; --nacht:#2f4598;
+    --frueh-bg:#fff0c9; --frueh-ink:#6b4800; --frueh:#eea514;
+    --spaet-bg:#ffe3d3; --spaet-ink:#82340b; --spaet:#ee7430;
+    --arbeit-bg:#e3ebe6; --arbeit-ink:#31443a; --arbeit:#6f8c7a;
+    --ho-bg:#d5f2ec; --ho-ink:#0a564c; --ho:#16a391;
+    --urlaub-bg:#fbf0bf; --urlaub-ink:#614b00; --urlaub:#d9aa10;
+    --termin-bg:#e1ebff; --termin-ink:#1d4691; --termin:#4a7fe0;
+    --neutral-bg:var(--soft); --neutral-ink:var(--muted); --neutral:var(--faint);
+    --frei-bg:#e0f4e7; --frei-ink:#1a6338; --frei:#2fae66;
+  }
+  @media (prefers-color-scheme:dark){:root{
+    --ruf-bg:#3a2560; --ruf-ink:#dcc9ff; --ruf:#a78bfa;
+    --nacht-bg:#1f2a52; --nacht-ink:#bccaff; --nacht:#7088e6;
+    --frueh-bg:#40320c; --frueh-ink:#ffd98c; --frueh:#f2b01e;
+    --spaet-bg:#472614; --spaet-ink:#ffc19c; --spaet:#ff8a45;
+    --arbeit-bg:#26332c; --arbeit-ink:#c4d7cb; --arbeit:#88a795;
+    --ho-bg:#133b37; --ho-ink:#a0e8dd; --ho:#2cc4a4;
+    --urlaub-bg:#3b3210; --urlaub-ink:#f3dc86; --urlaub:#e2b93b;
+    --termin-bg:#1d2d4d; --termin-ink:#b9d1ff; --termin:#6c9bff;
+    --frei-bg:#15372a; --frei-ink:#a2e6bd; --frei:#3cc47a;
+  }}
+  .cat-ruf{--b:var(--ruf-bg);--k:var(--ruf-ink);--d:var(--ruf)}
+  .cat-nacht{--b:var(--nacht-bg);--k:var(--nacht-ink);--d:var(--nacht)}
+  .cat-frueh{--b:var(--frueh-bg);--k:var(--frueh-ink);--d:var(--frueh)}
+  .cat-spaet{--b:var(--spaet-bg);--k:var(--spaet-ink);--d:var(--spaet)}
+  .cat-arbeit{--b:var(--arbeit-bg);--k:var(--arbeit-ink);--d:var(--arbeit)}
+  .cat-ho{--b:var(--ho-bg);--k:var(--ho-ink);--d:var(--ho)}
+  .cat-urlaub{--b:var(--urlaub-bg);--k:var(--urlaub-ink);--d:var(--urlaub)}
+  .cat-termin{--b:var(--termin-bg);--k:var(--termin-ink);--d:var(--termin)}
+  .cat-neutral{--b:var(--neutral-bg);--k:var(--neutral-ink);--d:var(--neutral)}
+
+  .wk-head{display:flex;align-items:center;gap:8px}
+  .wk-head>div{flex:1;min-width:0}
+  .wk-head h2{margin:0}
+  .wk-range{color:var(--muted);font-size:15px;font-variant-numeric:tabular-nums}
+  .wk-arrow{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none;padding:0;transition:transform .12s}
+  .wk-arrow:active{transform:scale(.92)}
+  .wk-arrow:disabled{opacity:.35;cursor:default}
+  .wk-seg{margin:16px 0 10px}
+  .wk-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--muted);margin:0 2px 4px}
+  .wk-leg:empty{display:none}
+  .wk-leg span{display:inline-flex;align-items:center;gap:6px}
+  .wk-leg span::before{content:"";width:9px;height:9px;border-radius:3px;background:var(--d)}
+  .wk-gap{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin:22px 4px 0}
+  .wk-day{background:var(--card);border-radius:22px;padding:14px 14px 14px 16px;margin-top:10px}
+  .wk-day.today{box-shadow:inset 0 0 0 2px var(--act)}
+  .wk-dh{display:flex;align-items:center;gap:12px}
+  .wk-date{width:46px;height:50px;border-radius:15px;background:var(--soft);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;flex:none}
+  .wk-date small{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .wk-date b{font-size:21px;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums}
+  .wk-day.today .wk-date{background:var(--act);color:var(--on-act)}
+  .wk-day.today .wk-date small{color:inherit;opacity:.75}
+  .wk-day.we .wk-date small{color:var(--ink)}
+  .wk-day.today.we .wk-date small{color:inherit}
+  .wk-dt{flex:1;min-width:0}
+  .wk-dt b{display:block;font-size:17px;font-weight:700;line-height:1.2}
+  .wk-dt span{color:var(--muted);font-size:14px}
+  .wk-add{width:40px;height:40px;border-radius:50%;border:0;background:var(--soft);color:var(--act-ink);display:flex;align-items:center;justify-content:center;flex:none;padding:0;margin-right:-2px}
+  .wk-add .i{width:18px;height:18px;stroke-width:2.4}
+  .wk-ad{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .wk-lanes{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .wk-lane{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:10px;align-items:start}
+  .wk-lane .av{width:28px;height:28px;font-size:13px;margin-top:3px}
+  .wk-nm{font-size:13px;font-weight:650;color:var(--muted);line-height:1.2;margin:0 0 4px}
+  .wk-items{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+  .wk-free1{font-size:14px;color:var(--faint);min-height:28px;display:flex;align-items:center}
+  .wk-none{color:var(--faint);font-size:14.5px;margin:10px 0 0 58px}
+  .wk-pill{display:inline-flex;align-items:center;gap:6px;max-width:100%;min-width:0;min-height:32px;padding:5px 11px 5px 10px;border-radius:10px;border:0;background:var(--b);color:var(--k);box-shadow:inset 3px 0 0 var(--d);font-size:14px;font-weight:600;line-height:1.2;text-align:left}
+  button.wk-pill{min-height:36px;transition:transform .12s}
+  button.wk-pill:active{transform:scale(.97)}
+  .wk-pill .pt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wk-pill .pn{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .wk-pill .pt+.pn::before{content:"·";margin-right:6px;opacity:.55}
+  .wk-pill .pe{font-size:13px;line-height:1}
+  .wk-pill.ad{min-height:26px;padding:3px 10px;border-radius:999px;box-shadow:none;font-size:13px}
+  .wk-pill.ad::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--d);flex:none}
+  .wk-pill.ad:has(.pe)::before{display:none}
+  .wk-ev{display:flex;align-items:center;gap:10px;width:100%;border:0;background:var(--panel);color:var(--panel-ink);border-radius:14px;padding:10px 14px;margin-top:12px;text-align:left;font-size:15px;transition:transform .12s}
+  .wk-ev:active{transform:scale(.98)}
+  .wk-ev .pt{color:var(--free);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wk-ev .pn{font-weight:650;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wk-ev .i{width:16px;height:16px;color:var(--panel-muted)}
+  .wk-free{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;background:var(--frei-bg);color:var(--frei-ink);border-radius:14px;padding:8px 8px 8px 14px;font-size:14.5px;font-weight:600;line-height:1.25}
+  .wk-free>span{flex:1 1 150px;min-width:0;display:flex;align-items:center;gap:8px}
+  .wk-free>span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--frei);flex:none}
+  .wk-free b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .wk-free button{border:0;background:var(--card);color:var(--frei-ink);border-radius:10px;min-height:36px;padding:0 12px;font-size:14px;font-weight:700;margin-left:auto}
+  #pane-week{padding-bottom:64px}
+  .fab{position:fixed;z-index:35;right:max(20px,calc((100vw - 680px)/2 + 20px));bottom:calc(28px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 22px 0 18px;border:0;border-radius:18px;background:var(--act);color:var(--on-act);font-size:16px;font-weight:700;box-shadow:0 10px 28px rgba(43,24,64,.28),0 2px 6px rgba(43,24,64,.18);transition:transform .14s}
+  .fab:active{transform:scale(.95)}
+  .fab .i{width:22px;height:22px;stroke-width:2.6}
+  .feedbox{background:var(--card);border-radius:22px;padding:20px}
+  .feed-top{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .feed-ico{width:40px;height:40px;border-radius:12px;background:var(--act-soft);color:var(--act-ink);display:flex;align-items:center;justify-content:center;flex:none}
+  .feedbox h3{margin:0;font-size:18px;font-weight:750;line-height:1.2}
+  .feedbox p{color:var(--muted);font-size:15px}
+  .feed-url{display:block;margin:14px 0 12px;padding:10px 12px;border-radius:12px;background:var(--soft);color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .feed-url:empty{display:none}
+  .feedbox .btn-text{margin-top:4px}
+
+  .calchip.edit{border:0;background:none;padding:0;min-height:36px;text-align:left;font-size:14px;max-width:100%}
+  .calchip .chev{width:14px;height:14px;margin-left:-2px;opacity:.7}
+  .dtag{font-size:12px;font-weight:650;color:var(--act-ink);background:var(--act-soft);border-radius:6px;padding:1px 6px;margin-left:2px;white-space:nowrap}
+  .chk span{min-width:0}
+
+  /* Schalter + Eintrag */
+  .switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;margin:14px 0 0;font-size:16px;font-weight:600;cursor:pointer}
+  .switch{-webkit-appearance:none;appearance:none;width:51px;height:31px;border-radius:999px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .2s}
+  .switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+  .switch:checked{background:#2cc4a4}
+  .switch:checked::after{transform:translateX(20px)}
+  .typechips{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px}
+  .typechips button{border:1.5px solid var(--line);background:none;border-radius:999px;min-height:42px;padding:0 14px 0 12px;font-size:15px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px;transition:transform .12s}
+  .typechips button:active{transform:scale(.96)}
+  .typechips button.on{background:var(--b);border-color:var(--d);color:var(--k)}
+  #entTimes{margin-top:6px}
+  .ent-del{color:var(--red)}
+  .ent-del.confirm{background:var(--red-soft)}
+
   @media (max-width:640px){
     .wrap{padding:max(24px,calc(env(safe-area-inset-top) + 14px)) 18px calc(104px + env(safe-area-inset-bottom))}
-    .maintabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:40;border:0;border-top:1px solid var(--line);background:var(--nav);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
-    .mtab{flex-direction:column;gap:3px;font-size:12.5px;padding:5px 0;border:0;margin:0;line-height:1.2}
-    .mtab .mi{display:flex;padding:4px 15px;border-radius:12px}
+    .maintabs{position:fixed;left:0;right:0;bottom:0;margin:0;z-index:40;border:0;border-top:1px solid var(--line);background:var(--nav);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);padding:6px 4px calc(6px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0}
+    .mtab{flex-direction:column;gap:3px;font-size:12px;padding:5px 0;border:0;margin:0;line-height:1.2;min-width:0}
+    .mtab>span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mtab .mi{display:flex;padding:4px 13px;border-radius:12px}
     .mtab.active .mi{background:var(--act-soft)}
     .mtab .i{width:22px;height:22px}
     .toast,.tour{bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -358,7 +481,9 @@
     .overlay:not(#groupGate) .sheet{border-radius:26px 26px 0 0;max-width:none;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
     .ev .btn span{display:none}
     .wochen{margin-right:-18px}
+    .fab{right:16px;bottom:calc(84px + env(safe-area-inset-bottom))}
   }
+  @media (max-width:360px){ .mtab{font-size:11px} .mtab .mi{padding:4px 10px} .wk-day{padding:12px 12px 12px 14px} }
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -377,6 +502,11 @@
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.500-3.500L4 9M4 4.500V9h4.500M4 13a8 8 0 0 0 14.500 3.500L20 15M20 19.500V15h-4.500"/></symbol>
   <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.1"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.600 2.300c-.7.4-1.100.9-1.100 1.700M12 16.800v.1"/></symbol>
+  <symbol id="i-week" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M8 2.8v4M16 2.8v4M7.5 11h9M7.5 14.5h9M7.5 18h5"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3a4.500 4.500 0 0 0-6.400-6.400l-1.200 1.200M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1.200-1.200"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M4 8h15M15.500 4.500 19 8l-3.500 3.500M20 16H5M8.500 12.500 5 16l3.500 3.500"/></symbol>
 </svg>
 
@@ -424,6 +554,7 @@
 
   <nav class="maintabs" id="mainTabs">
     <button class="mtab active" data-tab="plan" onclick="switchMain('plan')"><span class="mi"><svg class="i"><use href="#i-cal"/></svg></span><span>Termine</span></button>
+    <button class="mtab" data-tab="week" onclick="switchMain('week')"><span class="mi"><svg class="i"><use href="#i-week"/></svg></span><span>Woche</span></button>
     <button class="mtab" data-tab="wanna" onclick="switchMain('wanna')"><span class="mi"><svg class="i"><use href="#i-idea"/></svg></span><span>Ideen</span></button>
     <button class="mtab" data-tab="poll" onclick="switchMain('poll')"><span class="mi"><svg class="i"><use href="#i-poll"/></svg></span><span>Umfragen</span></button>
     <button class="mtab" data-tab="cost" onclick="switchMain('cost')"><span class="mi"><svg class="i"><use href="#i-euro"/></svg></span><span>Kosten</span></button>
@@ -463,6 +594,32 @@
         </div>
       </details>
     </section>
+  </main>
+
+  <!-- ===== Woche ===== -->
+  <main class="tabpane" id="pane-week" style="display:none">
+    <section class="sec">
+      <div class="wk-head">
+        <div><h2 id="wkTitle">Diese Woche</h2><p class="wk-range" id="wkRange"></p></div>
+        <button class="wk-arrow" id="wkPrev" aria-label="Woche davor" onclick="weekNav(-1)"><svg class="i"><use href="#i-l"/></svg></button>
+        <button class="wk-arrow" id="wkNext" aria-label="Nächste Woche" onclick="weekNav(1)"><svg class="i"><use href="#i-r"/></svg></button>
+      </div>
+      <div class="seg wk-seg" id="wkSeg" role="group" aria-label="Zeitraum">
+        <button data-n="1" onclick="weekSpan(1)">Woche</button><button data-n="2" onclick="weekSpan(2)">2 Wochen</button>
+      </div>
+      <div class="wk-leg" id="wkLegend"></div>
+      <div id="weekList"></div>
+    </section>
+    <section class="sec">
+      <div class="feedbox">
+        <div class="feed-top"><span class="feed-ico"><svg class="i"><use href="#i-cal"/></svg></span><h3>Unser Kalender abonnieren</h3></div>
+        <p>Treffen und Einträge erscheinen dann automatisch in deinem Apple- oder Google-Kalender, aktualisiert etwa stündlich.</p>
+        <code class="feed-url" id="feedUrl"></code>
+        <button class="btn btn-main btn-wide" onclick="subscribeFeed()">Kalender abonnieren</button>
+        <button class="btn btn-text btn-sm btn-wide" onclick="copyFeed()"><svg class="i"><use href="#i-link"/></svg>Link kopieren</button>
+      </div>
+    </section>
+    <button class="fab" id="wkFab" aria-label="Eintrag hinzufügen" onclick="openEntry()"><svg class="i"><use href="#i-plus"/></svg><span>Eintragen</span></button>
   </main>
 
   <!-- ===== Ideen ===== -->
@@ -517,13 +674,14 @@
 
     <section class="sec" id="cardAdd">
       <h2>Kalender dazulegen</h2>
-      <p class="lead">Die anderen sehen nur, wann du belegt bist. Was du vorhast, bleibt bei dir.</p>
+      <p class="lead">Die anderen sehen nur, wann du belegt bist. Was du vorhast, bleibt bei dir, außer du teilst die Details.</p>
       <div class="nudge" id="myCalsBox" style="display:none;margin:0 0 14px"></div>
       <div class="box">
         <div><label for="personName">Dein Name</label><input type="text" id="personName" placeholder="z. B. Jamie" autocomplete="off"></div>
         <div class="f"><label for="urlInput">Kalender-Link</label><input type="url" id="urlInput" placeholder="webcal://…" onkeydown="if(event.key==='Enter')handleUrl()"></div>
         <button class="btn btn-soft btn-sm btn-wide" style="margin-top:8px" onclick="openGuide()">Wo finde ich den Link?</button>
         <label class="chk"><input type="checkbox" id="incAllDay" checked> Ganztägige Termine zählen als belegt</label>
+        <label class="chk"><input type="checkbox" id="shareDetails"> <span>Details teilen (Titel wie „Rufdienst“ sind für die Gruppe sichtbar)</span></label>
         <button class="btn btn-main btn-wide" style="margin-top:14px" id="urlBtn" onclick="handleUrl()">Kalender hinzufügen</button>
         <details style="margin-top:8px">
           <summary>Ohne Link: Datei hochladen</summary>
@@ -602,6 +760,29 @@
   </div>
 </div>
 
+<div class="overlay" id="entrySheet" style="display:none" onclick="if(event.target===this)closeEntry()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="entHead">
+    <button class="close-x" aria-label="Schließen" onclick="closeEntry()"><svg class="i"><use href="#i-x"/></svg></button>
+    <h2 id="entHead">Eintragen</h2>
+    <div class="typechips" id="entTypes" role="radiogroup" aria-label="Art"></div>
+    <div class="f"><label for="entTitle">Titel</label><input type="text" id="entTitle" maxlength="60" placeholder="z. B. Homeoffice" onkeydown="if(event.key==='Enter')saveEntry()"></div>
+    <div class="f"><label for="entWho">Für wen</label><select id="entWho"></select></div>
+    <div class="f two" id="entDates">
+      <div><label for="entDate" id="entDateLbl">Datum</label><input type="date" id="entDate" onchange="entDateChanged()"></div>
+      <div id="entToWrap"><label for="entDateTo">Bis</label><input type="date" id="entDateTo"></div>
+    </div>
+    <label class="switchrow" for="entAllDay"><span>Ganztägig</span><input type="checkbox" role="switch" class="switch" id="entAllDay" onchange="entAllDayUi()"></label>
+    <div class="two" id="entTimes">
+      <div><label for="entFrom">Von</label><input type="time" id="entFrom"></div>
+      <div><label for="entTo">Bis</label><input type="time" id="entTo"></div>
+    </div>
+    <div class="stack">
+      <button class="btn btn-main" onclick="saveEntry()">Speichern</button>
+      <button class="btn btn-text ent-del" id="entDel" onclick="deleteEntry()">Löschen</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="mausSheet" style="display:none" onclick="if(event.target===this)sheetZu()">
   <div class="sheet" role="dialog" aria-modal="true">
     <button class="close-x" aria-label="Schließen" onclick="sheetZu()"><svg class="i"><use href="#i-x"/></svg></button>
@@ -624,6 +805,7 @@ let wannados=[];              // Ideen-Liste
 let polls=[];                 // Umfragen
 let expenses=[];              // Ausgaben
 let events=[];                // festgelegte Treffen
+let entries=[];               // Einträge in der Woche (Homeoffice, Urlaub, …)
 let plannedTitle='';          // Vorbelegung aus Wanna-do
 let localEntries=[];          // Fallback-Cache, falls KV nicht erreichbar
 let required={};              // entryId -> false if excluded
@@ -658,7 +840,7 @@ function loadLocal(){
   }catch(e){ myId=uuid(); }
 }
 function persistLocal(){ try{
-  if(groupId) localStorage.setItem('fs2.cache.'+groupId,JSON.stringify({groupName,members,wannados,polls,expenses,events,code:groupCode}));
+  if(groupId) localStorage.setItem('fs2.cache.'+groupId,JSON.stringify({groupName,members,wannados,polls,expenses,events,entries,code:groupCode}));
 }catch(e){} }
 
 /* ================= Gruppen ================= */
@@ -721,9 +903,9 @@ async function enterGroup(id,presetName,code,isNew,viaJoin){
   history.replaceState(null,'',location.pathname+'#g='+id);
   $('groupGate').style.display='none';
   $('appWrap').style.display='';
-  try{ const c=JSON.parse(localStorage.getItem('fs2.cache.'+id)||'null'); if(c){ groupName=c.groupName||groupName; members=c.members||[]; wannados=c.wannados||[]; polls=c.polls||[]; expenses=c.expenses||[]; events=c.events||[]; if(c.code&&code==null)groupCode=c.code; } }catch(e){}
+  try{ const c=JSON.parse(localStorage.getItem('fs2.cache.'+id)||'null'); if(c){ groupName=c.groupName||groupName; members=c.members||[]; wannados=c.wannados||[]; polls=c.polls||[]; expenses=c.expenses||[]; events=c.events||[]; entries=c.entries||[]; if(c.code&&code==null)groupCode=c.code; } }catch(e){}
   renderAll();
-  const cached={members:members.slice(),wannados:wannados.slice(),polls:polls.slice(),expenses:expenses.slice(),events:events.slice()};
+  const cached={members:members.slice(),wannados:wannados.slice(),polls:polls.slice(),expenses:expenses.slice(),events:events.slice(),entries:entries.slice()};
   const res=await loadGroup();
   if(res==='locked'){ askCode(id); return; }
   if(res==='ok'||res==='empty') await reconcile(cached);
@@ -764,7 +946,7 @@ async function tryCode(id){
   rememberGroup(id,groupName,groupCode); renderAll(); startSync(); maybeStartTour();
   syncMyCalUrls().then(()=>refreshCals());
 }
-function switchGroup(){ stopSync(); $('results').innerHTML=''; $('bestBox').innerHTML=''; tagSel=null; slotSel=null; switchMain('plan'); groupId=null; members=[];wannados=[];polls=[];expenses=[];events=[];groupCode='';groupName='';
+function switchGroup(){ stopSync(); $('results').innerHTML=''; $('bestBox').innerHTML=''; tagSel=null; slotSel=null; switchMain('plan'); groupId=null; members=[];wannados=[];polls=[];expenses=[];events=[];entries=[];groupCode='';groupName='';
   $('gateTitle').textContent='Wann können alle?'; showGate(); }
 
 /* ================= KV-Sync ================= */
@@ -774,6 +956,7 @@ function applyData(d){
   if(Array.isArray(d.polls)) polls=d.polls;
   if(Array.isArray(d.expenses)) expenses=d.expenses;
   if(Array.isArray(d.events)) events=d.events;
+  if(Array.isArray(d.entries)) entries=d.entries;
   if(d.meta && d.meta.name){ groupName=d.meta.name; }
   if(d.meta && d.meta.code!=null && !groupCode) groupCode=d.meta.code;
   lastUpdated=d._updated||0;
@@ -783,8 +966,8 @@ function myName(){ try{return localStorage.getItem('fs2.name')||'';}catch(e){ret
 // Lokal liegende Einträge (z.B. aus Zeiten ohne Server-Verbindung) mit dem Server zusammenführen
 let serverHadMeta=false;
 async function reconcile(cached){
-  const lists={members:()=>members,wannados:()=>wannados,polls:()=>polls,expenses:()=>expenses,events:()=>events};
-  const setters={members:v=>members=v,wannados:v=>wannados=v,polls:v=>polls=v,expenses:v=>expenses=v,events:v=>events=v};
+  const lists={members:()=>members,wannados:()=>wannados,polls:()=>polls,expenses:()=>expenses,events:()=>events,entries:()=>entries};
+  const setters={members:v=>members=v,wannados:v=>wannados=v,polls:v=>polls=v,expenses:v=>expenses=v,events:v=>events=v,entries:v=>entries=v};
   for(const key of Object.keys(lists)){
     const server=lists[key](), local=cached[key]||[];
     const ids=new Set(server.map(x=>x.id));
@@ -861,6 +1044,7 @@ function renderAll(){
   $('roundCount').textContent=ms.length?(ms.length===1?'Erst eine Person dabei':ms.length+' Leute dabei'):'Noch niemand dabei';
   // list
   const list=$('memberList');
+  const me=myMember();
   if(!ms.length){ list.innerHTML='<li class="leer">Noch niemand da. Leg unten den ersten Kalender dazu.</li>'; }
   else list.innerHTML=ms.map(m=>{
     const cals=m.calendars||[], evts=cals.reduce((a,c)=>a+(c.busy?c.busy.length:0),0);
@@ -871,7 +1055,7 @@ function renderAll(){
       ${avatar(m)}
       <div class="m-meta">
         <div class="m-name">${esc(m.name)}${m.demo?'<span class="badge">Beispiel</span>':''}</div>
-        <div>${cals.map(calChip).join('')}</div>
+        <div>${cals.map(c=>calChip(c,!!me&&me.id===m.id)).join('')}</div>
       </div>
       ${delBtn}
     </li>`;}).join('');
@@ -884,7 +1068,7 @@ function renderAll(){
     $('reqPills').innerHTML=ms.map(m=>`<label><input type="checkbox" ${required[m.id]===false?'':'checked'} onchange="required['${m.id}']=this.checked;refreshSlots()">${esc(m.name)}</label>`).join('');
   } else rs.style.display='none';
   // neue Funktionen
-  renderWanna(); renderPolls(); renderExpenses();
+  renderWanna(); renderPolls(); renderExpenses(); renderWeek();
 }
 function askDelete(id){ pendingDelete=id; renderAll(); setTimeout(()=>{if(pendingDelete===id){pendingDelete=null;renderAll();}},4000); }
 async function removeMember(id){
@@ -905,18 +1089,18 @@ async function handleFiles(){
   if(!files.length)return;
   const name=$('personName').value.trim()||'Unbenannt';
   try{localStorage.setItem('fs2.name',name);}catch(e){}
-  const incAD=$('incAllDay').checked;
+  const incAD=$('incAllDay').checked, det=$('shareDetails').checked;
   const cals=[];
   for(const f of files){
     try{
       const text=await f.text();
-      const busy=parseICS(text), label=f.name.replace(/\.ics$/i,'');
-      cals.push({id:uuid(),key:'f'+fnv(label+busy.length),src:'file',label,incAllDay:incAD,busy,fetchedAt:Date.now()});
+      const busy=parseICS(text,det), label=f.name.replace(/\.ics$/i,'');
+      cals.push({id:uuid(),key:'f'+fnv(label+busy.length),src:'file',label,incAllDay:incAD,details:det,busy,fetchedAt:Date.now()});
     }catch(e){ toast('„'+f.name+'“ konnte nicht gelesen werden'); }
   }
   if(!cals.length)return;
   await addEntry(name,cals);
-  rememberMyCals(cals.map(c=>({key:c.key,label:c.label,incAllDay:c.incAllDay,busy:c.busy,src:'file'})));
+  rememberMyCals(cals.map(c=>({key:c.key,label:c.label,incAllDay:c.incAllDay,details:c.details,busy:c.busy,src:'file'})));
   toast('Datei ist drin. Neue Termine kommen damit aber nicht nach.');
 }
 // Dein eigener Cloudflare-Worker-Proxy. Nach dem Deploy hier eintragen,
@@ -969,11 +1153,12 @@ async function handleUrl(){
   if(!text){ toast(await linkProblem(url),7000); return; }
   let label='Link'; try{label=new URL(url).hostname.replace(/^www\./,'');}catch(e){}
   try{
-    const cal={id:uuid(),key:'l'+fnv(url),src:'link',label,incAllDay:$('incAllDay').checked,busy:parseICS(text),fetchedAt:Date.now()};
+    const det=$('shareDetails').checked;
+    const cal={id:uuid(),key:'l'+fnv(url),src:'link',label,incAllDay:$('incAllDay').checked,details:det,busy:parseICS(text,det),fetchedAt:Date.now()};
     await addEntry(name,[cal]);
     $('urlInput').value='';
-    rememberMyCals([{key:cal.key,label,incAllDay:cal.incAllDay,url,src:'link'}]);
-    registerCalUrl(cal.id,url);
+    rememberMyCals([{key:cal.key,label,incAllDay:cal.incAllDay,details:det,url,src:'link'}]);
+    registerCalUrl(cal.id,url,det);
   }catch(e){ toast('Kalender konnte nicht gelesen werden'); }
 }
 async function addEntry(name,cals){
@@ -1010,9 +1195,9 @@ function rememberMyCals(list){
 }
 function forgetMyCals(){ try{localStorage.removeItem('fs2.mycals');}catch(e){} renderMyCals(); toast('Gespeicherte Kalender auf diesem Gerät gelöscht'); }
 // Der Link bleibt privat auf dem Server (nur busy-Zeiten gehen an die Gruppe)
-async function registerCalUrl(calId,url){
+async function registerCalUrl(calId,url,details){
   if(!groupId||!calId||!url)return;
-  try{ await fetch(API+'/group/'+groupId+'/calurl',{method:'PUT',headers:codeHeaders({'Content-Type':'application/json'}),body:JSON.stringify({cal:calId,url})}); }catch(e){}
+  try{ await fetch(API+'/group/'+groupId+'/calurl',{method:'PUT',headers:codeHeaders({'Content-Type':'application/json'}),body:JSON.stringify({cal:calId,url,details:!!details})}); }catch(e){}
 }
 function myMember(){ const n=myName().toLowerCase(); return n?members.find(m=>(m.name||'').toLowerCase()===n&&!m.demo):null; }
 function missingMyCals(){
@@ -1037,21 +1222,21 @@ async function importMyCals(){
     try{
       if(c.src==='link'){
         const text=await fetchIcs(c.url); if(!text)continue;
-        const cal={id:uuid(),key:c.key,src:'link',label:c.label,incAllDay:c.incAllDay!==false,busy:parseICS(text),fetchedAt:Date.now()};
-        cals.push(cal); urls.push([cal.id,c.url]);
-      } else cals.push({id:uuid(),key:c.key,src:'file',label:c.label,incAllDay:c.incAllDay!==false,busy:c.busy||[],fetchedAt:Date.now()});
+        const cal={id:uuid(),key:c.key,src:'link',label:c.label,incAllDay:c.incAllDay!==false,details:!!c.details,busy:parseICS(text,!!c.details),fetchedAt:Date.now()};
+        cals.push(cal); urls.push([cal.id,c.url,!!c.details]);
+      } else cals.push({id:uuid(),key:c.key,src:'file',label:c.label,incAllDay:c.incAllDay!==false,details:!!c.details,busy:c.busy||[],fetchedAt:Date.now()});
     }catch(e){}
   }
   if(!cals.length){ toast('Kalender ließen sich gerade nicht laden'); return; }
   await addEntry(name,cals);
-  for(const [id,u] of urls) await registerCalUrl(id,u);
+  for(const [id,u,dt] of urls) await registerCalUrl(id,u,dt);
   renderMyCals();
 }
 // Eigene Links bei jedem Öffnen beim Server hinterlegen (auch für ältere Einträge)
 async function syncMyCalUrls(){
   const m=myMember(); if(!m)return;
   const byKey={}; myCals().forEach(c=>{ if(c.src==='link'&&c.url)byKey[c.key]=c.url; });
-  for(const c of (m.calendars||[])) if(c.id&&byKey[c.key]) await registerCalUrl(c.id,byKey[c.key]);
+  for(const c of (m.calendars||[])) if(c.id&&byKey[c.key]) await registerCalUrl(c.id,byKey[c.key],!!c.details);
 }
 // Link-Kalender aller Mitglieder auffrischen, wenn älter als 30 Min.
 const STALE=30*60000; let refreshing=false;
@@ -1060,12 +1245,12 @@ async function refreshCals(force){
   try{
     const todo=[];
     for(const m of members) for(const c of (m.calendars||[]))
-      if(c.src==='link'&&c.id&&(force||Date.now()-(c.fetchedAt||0)>STALE)) todo.push([m.id,c.id]);
+      if(c.src==='link'&&c.id&&(force||Date.now()-(c.fetchedAt||0)>STALE)) todo.push([m.id,c.id,!!c.details]);
     if(!todo.length)return;
     const fresh={};
-    await Promise.all(todo.map(async([,cid])=>{
+    await Promise.all(todo.map(async([,cid,det])=>{
       try{ const r=await fetch(API+'/group/'+groupId+'/cal/'+cid,{headers:codeHeaders()});
-        if(r.ok){ const t=await r.text(); if(t.indexOf('BEGIN:VCALENDAR')!==-1) fresh[cid]=parseICS(t); } }catch(e){}
+        if(r.ok){ const t=await r.text(); if(t.indexOf('BEGIN:VCALENDAR')!==-1) fresh[cid]=parseICS(t,det); } }catch(e){}
     }));
     if(!Object.keys(fresh).length)return;
     await loadGroup();
@@ -1076,29 +1261,41 @@ async function refreshCals(force){
 }
 
 /* ================= ICS parsing (busy blocks only) ================= */
-function parseICS(text){
+function parseICS(text,withTitles){
   if(typeof ICAL==='undefined')throw new Error('Kalender-Bibliothek nicht geladen');
   const rs=new Date(Date.now()-DAY), re=new Date(Date.now()+HORIZON*DAY);
   const jcal=ICAL.parse(text), comp=new ICAL.Component(jcal);
   const out=[];
-  const push=(s,e,ad)=>{ if(e>rs&&s<re&&e>s) out.push([Math.max(s.getTime(),rs.getTime()),Math.min(e.getTime(),re.getTime()),ad?1:0]); };
+  const push=(s,e,ad,t)=>{ if(e>rs&&s<re&&e>s){ const b=[Math.max(s.getTime(),rs.getTime()),Math.min(e.getTime(),re.getTime()),ad?1:0]; if(withTitles)b.push(t); out.push(b); } };
   for(const ve of comp.getAllSubcomponents('vevent')){
     let ev; try{ev=new ICAL.Event(ve);}catch(e){continue;}
     if(!ev.startDate)continue;
     const ad=ev.startDate.isDate;
+    const tt=withTitles?String(ev.summary||'').replace(/\s+/g,' ').trim().slice(0,60):'';
     if(ev.isRecurring()){
       let it; try{it=ev.iterator();}catch(e){continue;}
       let n,g=0;
       while((n=it.next())&&g++<1500){
         if(n.toJSDate()>re)break;
         let det; try{det=ev.getOccurrenceDetails(n);}catch(e){continue;}
-        push(det.startDate.toJSDate(),det.endDate.toJSDate(),ad);
+        push(det.startDate.toJSDate(),det.endDate.toJSDate(),ad,tt);
       }
     }else{
       const s=ev.startDate.toJSDate();
       const e=ev.endDate?ev.endDate.toJSDate():s;
-      push(s,e,ad);
+      push(s,e,ad,tt);
     }
+  }
+  if(withTitles){
+    // gleiche Titel zusammenfassen, verschiedene getrennt lassen
+    const mt=[];
+    for(const flag of [0,1]){
+      const arr=out.filter(x=>x[2]===flag).sort((a,b)=>a[0]-b[0]||a[3].localeCompare(b[3]));
+      const open={};
+      for(const b of arr){ const last=open[b[3]];
+        if(last&&b[0]<=last[1])last[1]=Math.max(last[1],b[1]); else { const n=[...b]; open[b[3]]=n; mt.push(n); } }
+    }
+    return mt;
   }
   // merge per flag to compress
   const merged=[];
@@ -1184,6 +1381,7 @@ function findSlots(){
   ms.forEach(m=>(m.calendars||[]).forEach(c=>(c.busy||[]).forEach(([s,e,ad])=>{
     if(ad&&c.incAllDay===false)return; busy.push([s,e]);
   })));
+  ms.forEach(m=>entriesOf(m).forEach(x=>{ if(BUSY_TYPES.includes(x.type)&&x.end>x.start) busy.push([x.start,x.end]); }));
 
   const days=[], grid=[]; let best=null;
   const d=new Date(rs); d.setHours(0,0,0,0);
@@ -1243,11 +1441,13 @@ function findSlots(){
 }
 
 /* ================= helpers ================= */
-function calChip(c){
+function calChip(c,mine){
   const name=esc((c.label||'Kalender').replace(/^p\d+-caldav\./,'').slice(0,28));
+  const dt=c.details?'<span class="dtag">Details</span>':'';
   if(c.src==='link'&&c.id){
-    const age=Date.now()-(c.fetchedAt||0);
-    return `<span class="calchip" title="Aktualisiert sich automatisch">${ico('sync')}<span>${name}${age<3*3600000?'':', '+relShort(c.fetchedAt)}</span></span>`;
+    const age=Date.now()-(c.fetchedAt||0), txt=`${ico('sync')}<span>${name}${age<3*3600000?'':', '+relShort(c.fetchedAt)}</span>${dt}`;
+    if(mine) return `<button type="button" class="calchip edit" onclick="openCalSheet('${esc(c.id)}')" aria-label="${name}: Einstellungen">${txt}<svg class="i chev" aria-hidden="true"><use href="#i-r"/></svg></button>`;
+    return `<span class="calchip" title="Aktualisiert sich automatisch">${txt}</span>`;
   }
   const d=c.fetchedAt?new Date(c.fetchedAt).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'}):'';
   return `<span class="calchip stale" title="Datei – aktualisiert sich nicht. Bitte als Link neu hinzufügen.">${ico('warn')}<span>${name}, ${d?'Stand '+d:'veraltet'}</span></span>`;
@@ -1286,7 +1486,7 @@ const TOUR=[
  {w:'pi',t:'Pi erklärt, 1 von 4',h:'Kalender dazulegen',p:'Name rein, Kalender-Link rein, fertig. Die anderen sehen nur, wann du belegt bist.',el:'cardAdd',tab:'crew',btn:'Wo finde ich den Link?'},
  {w:'blu',t:'Blu erklärt, 2 von 4',h:'Freunde einladen',p:'Schick den Link in euren Chat. Wer ihn öffnet, ist direkt dabei.',el:'shareBar',tab:'crew'},
  {w:'mo',t:'Mo erklärt, 3 von 4',h:'Termin finden',p:'Jede Säule ist ein Tag. Gelb heißt: Da können alle. Tipp drauf und leg euer Treffen fest.',el:'slotSec',tab:'plan'},
- {w:'pi',t:'Pi erklärt, 4 von 4',h:'Und der Rest',p:'Ideen sammeln, abstimmen und Kosten teilen geht hier auch.',el:'mainTabs',tab:'plan'}
+ {w:'pi',t:'Pi erklärt, 4 von 4',h:'Und der Rest',p:'In „Woche“ seht ihr, wer wann arbeitet. Ideen sammeln, abstimmen und Kosten teilen geht hier auch.',el:'mainTabs',tab:'plan'}
 ];
 let tourIdx=0;
 function startTour(){tourIdx=0;showTour();}
@@ -1724,6 +1924,252 @@ async function zeigQR(){
   }catch(e){ toast('Der QR-Code lädt gerade nicht. Nimm so lange den Link.'); }
 }
 document.querySelectorAll('[data-trio]').forEach(e=>e.innerHTML=trio(e.dataset.trio));
+
+/* ================= Woche: wer arbeitet wann, wann habt ihr Zeit ================= */
+let wkOff=0, wkN=1;
+const WK_MAX=4; // bis 4 Wochen voraus
+const ENTRY_TYPES={homeoffice:['🏠','Homeoffice'],urlaub:['🌴','Urlaub'],arbeit:['💼','Arbeit'],termin:['📌','Termin'],sonstiges:['✏️','Sonstiges']};
+const BUSY_TYPES=['arbeit','urlaub','termin']; // zählen bei der Terminsuche als belegt
+const CAT_LBL={ruf:'Rufdienst',nacht:'Nacht',frueh:'Früh',spaet:'Spät',arbeit:'Arbeit',ho:'Homeoffice',urlaub:'Urlaub',termin:'Termin',neutral:'Belegt'};
+function catOf(title,type){
+  if(type==='homeoffice')return 'ho';
+  if(type==='urlaub')return 'urlaub';
+  const t=(title||'').toLowerCase();
+  if(/ruf|bereitschaft/.test(t))return 'ruf';
+  if(/nacht/.test(t))return 'nacht';
+  if(/früh|frueh/.test(t))return 'frueh';
+  if(/spät|spaet/.test(t))return 'spaet';
+  if(/urlaub/.test(t))return 'urlaub';
+  if(/home ?office/.test(t))return 'ho';
+  if(/dienst|schicht|arbeit/.test(t)||type==='arbeit')return 'arbeit';
+  if(type==='termin')return 'termin';
+  return 'neutral';
+}
+function entriesOf(m){
+  const n=(m.name||'').toLowerCase();
+  return entries.filter(x=>x&&(x.memberId===m.id||(!!n&&(x.person||'').toLowerCase()===n)));
+}
+// Alle Leute für die Wochenansicht: ich zuerst, dann die anderen, plus Namen, die nur Einträge haben
+function wkPeople(){
+  const me=myMember();
+  const ms=allMembers().sort((a,b)=>(me&&b.id===me.id?1:0)-(me&&a.id===me.id?1:0));
+  const ids=new Set(ms.map(m=>m.id)), names=new Set(ms.map(m=>(m.name||'').toLowerCase())), extra={};
+  entries.forEach(x=>{ if(!x||ids.has(x.memberId))return; const k=(x.person||'').toLowerCase(); if(!k||names.has(k))return;
+    extra[k]=extra[k]||{id:'p-'+fnv(k),name:x.person,calendars:[],pseudo:true}; });
+  return ms.concat(Object.values(extra));
+}
+const wkAv=m=>m.pseudo?`<span class="av" style="background:${colorFor(m.name)}">${esc((m.name||'?')[0].toUpperCase())}</span>`:avatar(m);
+function dayItems(m,a,b){
+  const out=[];
+  (m.calendars||[]).forEach(c=>(c.busy||[]).forEach(bl=>{ const [s,e,ad,t]=bl; if(e<=a||s>=b)return;
+    out.push({s,e,ad:!!ad,title:t||'',cat:catOf(t)}); }));
+  entriesOf(m).forEach(x=>{ if(x.end<=a||x.start>=b)return;
+    out.push({s:x.start,e:x.end,ad:!!x.allDay,title:x.title||(ENTRY_TYPES[x.type]||ENTRY_TYPES.sonstiges)[1],cat:catOf(x.title,x.type),entry:x}); });
+  return out.sort((p,q)=>(q.ad-p.ad)||p.s-q.s);
+}
+// Zeitraum, in dem jemand für die Terminsuche belegt ist
+function busyOf(m){
+  const out=[];
+  (m.calendars||[]).forEach(c=>(c.busy||[]).forEach(([s,e,ad])=>{ if(ad&&c.incAllDay===false)return; out.push([s,e]); }));
+  entriesOf(m).forEach(x=>{ if(BUSY_TYPES.includes(x.type))out.push([x.start,x.end]); });
+  return out;
+}
+function pillHtml(it,a,b){
+  let when='';
+  if(!it.ad){ const s0=it.s<a, e0=it.e>=b; when=s0&&e0?'ganztags':s0?'bis '+fmtT(it.e):e0?'ab '+fmtT(it.s):fmtT(it.s)+'–'+fmtT(it.e); }
+  const emo=it.entry?(ENTRY_TYPES[it.entry.type]||ENTRY_TYPES.sonstiges)[0]:'';
+  const name=it.title||(it.ad?'Ganztägig belegt':'Belegt');
+  const inner=`${emo?`<span class="pe" aria-hidden="true">${emo}</span>`:''}${when?`<span class="pt">${when}</span>`:''}<span class="pn">${esc(name)}</span>`;
+  const cls=`wk-pill cat-${it.cat}${it.ad?' ad':''}`;
+  return it.entry?`<button class="${cls}" onclick="openEntry('${esc(it.entry.id)}')" aria-label="${esc(name)}${when?', '+when:''}, bearbeiten">${inner}</button>`:`<span class="${cls}">${inner}</span>`;
+}
+// Abends (17–23 Uhr) gemeinsam mindestens 2 Std. frei?
+function eveningFree(d,people){
+  const ws=new Date(d); ws.setHours(17,0,0,0); const we=new Date(d); we.setHours(23,0,0,0);
+  const winS=Math.max(ws.getTime(),Date.now()), winE=we.getTime(); if(winE-winS<2*3600000)return null;
+  const bs=people.flatMap(busyOf).map(([s,e])=>[Math.max(s,winS),Math.min(e,winE)]).filter(([s,e])=>e>s).sort((x,y)=>x[0]-y[0]);
+  let cur=winS, best=null; const take=(s,e)=>{ if(e-s>=2*3600000&&(!best||e-s>best[1]-best[0]))best=[s,e]; };
+  for(const [s,e] of bs){ take(cur,s); cur=Math.max(cur,e); } take(cur,winE);
+  return best;
+}
+function isoWeek(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-n+3); const f=new Date(Date.UTC(t.getUTCFullYear(),0,4)); return 1+Math.round(((t-f)/DAY-3+(f.getUTCDay()+6)%7)/7); }
+function weekNav(dir){ wkOff=Math.max(0,Math.min(WK_MAX,wkOff+dir*wkN)); renderWeek(); window.scrollTo({top:0,behavior:ruhig()?'auto':'smooth'}); }
+function weekSpan(n){ wkN=n; if(wkOff>WK_MAX)wkOff=WK_MAX; renderWeek(); }
+function renderWeek(){
+  const el=$('weekList'); if(!el)return;
+  const t0=new Date(); t0.setHours(0,0,0,0);
+  const mon=new Date(t0); mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+  const start=new Date(mon); start.setDate(start.getDate()+wkOff*7);
+  const end=new Date(start); end.setDate(end.getDate()+7*wkN);
+  const last=new Date(end); last.setDate(last.getDate()-1);
+  $('wkTitle').textContent=wkOff===0?(wkN===2?'Die nächsten 2 Wochen':'Diese Woche'):wkOff===1?(wkN===2?'Ab nächster Woche':'Nächste Woche'):'In '+wkOff+' Wochen';
+  const dm=d=>d.getDate()+'.'+(d.getMonth()+1)+'.';
+  $('wkRange').textContent='KW '+isoWeek(start)+(wkN===2?'–'+isoWeek(last):'')+' · '+dm(start)+' – '+dm(last);
+  $('wkPrev').disabled=wkOff<=0; $('wkNext').disabled=wkOff>=WK_MAX;
+  document.querySelectorAll('#wkSeg button').forEach(b=>{ const on=+b.dataset.n===wkN; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  renderFeed();
+  const people=wkPeople(), real=people.filter(m=>!m.pseudo);
+  if(!people.length){ $('wkLegend').innerHTML=''; el.innerHTML=sagt('mo','Hier seht ihr bald, wer wann arbeitet und wann ihr alle Zeit habt. Legt dafür unter „Gruppe“ eure Kalender dazu.'); return; }
+  const used=new Set(), html=[];
+  const d=new Date(Math.max(start.getTime(),t0.getTime()));
+  let wk=null;
+  while(d<end){
+    const a=d.getTime(), nx=new Date(d); nx.setDate(nx.getDate()+1); const b=nx.getTime();
+    const w=isoWeek(d); if(wkN===2&&w!==wk&&wk!==null) html.push(`<p class="wk-gap">KW ${w}</p>`); wk=w;
+    const isToday=a===t0.getTime(), we=[0,6].includes(d.getDay());
+    const evs=events.filter(x=>x.end>a&&x.start<b).sort((x,y)=>x.start-y.start);
+    let any=false;
+    const lanes=people.map(m=>{
+      const its=dayItems(m,a,b); its.forEach(i=>used.add(i.cat)); if(its.length)any=true;
+      const ad=its.filter(i=>i.ad), tm=its.filter(i=>!i.ad);
+      return `<div class="wk-lane">${wkAv(m)}<div><p class="wk-nm">${esc(m.name)}</p><div class="wk-items">${its.length?ad.concat(tm).map(i=>pillHtml(i,a,b)).join(''):'<span class="wk-free1">Nichts eingetragen</span>'}</div></div></div>`;
+    }).join('');
+    const fr=real.length>1&&!evs.some(x=>{ const ws=new Date(d).setHours(17,0,0,0), we2=new Date(d).setHours(23,0,0,0); return x.end>ws&&x.start<we2; })?eveningFree(d,real):null;
+    const tn=tagName(d), wdl=d.toLocaleDateString('de-DE',{weekday:'long'}), dl=d.toLocaleDateString('de-DE',{day:'numeric',month:'long'});
+    html.push(`<article class="wk-day${isToday?' today':''}${we?' we':''}" aria-label="${esc(fmtDayLong(d))}">
+      <div class="wk-dh"><div class="wk-date"><small>${d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</small><b>${d.getDate()}</b></div>
+        <div class="wk-dt"><b>${tn||wdl}</b><span>${tn?wdl+', ':''}${dl}</span></div>
+        <button class="wk-add" aria-label="Eintrag am ${esc(fmtDayLong(d))}" onclick="openEntry(null,${a})"><svg class="i"><use href="#i-plus"/></svg></button></div>
+      ${evs.map(x=>`<button class="wk-ev" onclick="gotoEvent()"><span class="pt">${x.start<a?'bis '+fmtT(x.end):fmtT(x.start)+'–'+fmtT(x.end)}</span><span class="pn">${esc(x.title)}</span><svg class="i" aria-hidden="true"><use href="#i-r"/></svg></button>`).join('')}
+      ${any?`<div class="wk-lanes">${lanes}</div>`:`<p class="wk-none">${real.length>1?'Alle frei, nichts eingetragen':'Nichts eingetragen'}</p>`}
+      ${fr?`<div class="wk-free"><span>Ihr habt ${real.length===2?'beide':'alle'} Zeit: <b>${fmtT(fr[0])}–${fmtT(fr[1])}</b></span><button onclick="openSlot(${fr[0]},${fr[1]})">Treffen festlegen</button></div>`:''}
+    </article>`);
+    d.setDate(d.getDate()+1);
+  }
+  el.innerHTML=html.join('');
+  const order=['ruf','frueh','spaet','nacht','arbeit','ho','urlaub','termin'];
+  $('wkLegend').innerHTML=order.filter(k=>used.has(k)).map(k=>`<span class="cat-${k}">${CAT_LBL[k]}</span>`).join('');
+}
+function gotoEvent(){ switchMain('plan'); const c=$('eventsCard'); if(c&&c.style.display!=='none') c.scrollIntoView({behavior:ruhig()?'auto':'smooth',block:'start'}); }
+
+/* ---------- Einträge (Homeoffice, Urlaub, …) ---------- */
+let entEdit=null, entType='homeoffice', entDelArm=false;
+const isoDay=ms=>{ const d=new Date(ms); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const ENT_DEF={homeoffice:[true],urlaub:[true],arbeit:[false,'09:00','17:00'],termin:[false,'18:00','19:00'],sonstiges:[false,'12:00','13:00']};
+function entTypesUi(){
+  const cat={homeoffice:'ho',urlaub:'urlaub',arbeit:'arbeit',termin:'termin',sonstiges:'neutral'};
+  $('entTypes').innerHTML=Object.entries(ENTRY_TYPES).map(([k,[e,l]])=>`<button type="button" role="radio" aria-checked="${k===entType}" class="cat-${cat[k]} ${k===entType?'on':''}" onclick="entPick('${k}')"><span aria-hidden="true">${e}</span>${l}</button>`).join('');
+}
+function entPick(k){
+  const ti=$('entTitle'), old=(ENTRY_TYPES[entType]||[])[1];
+  if(!ti.value.trim()||ti.value.trim()===old) ti.value=k==='sonstiges'?'':ENTRY_TYPES[k][1];
+  entType=k; entTypesUi();
+  if(!entEdit){ const [ad,f,t]=ENT_DEF[k]; $('entAllDay').checked=ad; if(f){ $('entFrom').value=f; $('entTo').value=t; } entAllDayUi(); }
+  if(k==='sonstiges') ti.focus();
+}
+function entAllDayUi(){
+  const ad=$('entAllDay').checked;
+  $('entTimes').style.display=ad?'none':'';
+  $('entToWrap').style.display=ad?'':'none';
+  $('entDates').classList.toggle('two',ad);
+  $('entDateLbl').textContent=ad?'Von':'Datum';
+  if(ad&&(!$('entDateTo').value||$('entDateTo').value<$('entDate').value)) $('entDateTo').value=$('entDate').value;
+}
+function entDateChanged(){ if(!$('entDateTo').value||$('entDateTo').value<$('entDate').value) $('entDateTo').value=$('entDate').value; }
+function openEntry(id,dayMs){
+  $('toast').classList.remove('show');
+  const x=id?entries.find(e=>e.id===id):null; entEdit=x?x.id:null; entDelArm=false;
+  const me=myMember(), people=wkPeople();
+  const opts=people.map(m=>({v:m.pseudo?'':m.id,n:m.name}));
+  if(!me&&myName()&&!opts.some(o=>o.n.toLowerCase()===myName().toLowerCase())) opts.unshift({v:'',n:myName()});
+  if(x&&!opts.some(o=>(x.memberId&&o.v===x.memberId)||o.n.toLowerCase()===(x.person||'').toLowerCase())) opts.push({v:x.memberId||'',n:x.person||'?'});
+  if(!opts.length){ const n=werBinIch(); if(!n)return; opts.push({v:'',n}); }
+  const sel=x?(opts.find(o=>x.memberId&&o.v===x.memberId)||opts.find(o=>o.n.toLowerCase()===(x.person||'').toLowerCase())):(me?opts.find(o=>o.v===me.id):opts.find(o=>o.n.toLowerCase()===myName().toLowerCase()));
+  $('entWho').innerHTML=opts.map((o,i)=>`<option value="${i}" data-id="${esc(o.v)}" ${o===sel?'selected':''}>${esc(o.n)}</option>`).join('');
+  entType=x?(ENTRY_TYPES[x.type]?x.type:'sonstiges'):'homeoffice';
+  entTypesUi();
+  $('entHead').textContent=x?'Eintrag bearbeiten':'Eintragen';
+  $('entTitle').value=x?(x.title||''):ENTRY_TYPES[entType][1];
+  const day=x?x.start:(dayMs||Date.now());
+  $('entDate').value=isoDay(day);
+  if(x){ $('entAllDay').checked=!!x.allDay;
+    $('entDateTo').value=isoDay(x.allDay?x.end-1:x.end);
+    $('entFrom').value=hm(x.start); $('entTo').value=hm(x.end); }
+  else { const [ad,f,t]=ENT_DEF[entType]; $('entAllDay').checked=ad; $('entDateTo').value=isoDay(day); $('entFrom').value=f||'09:00'; $('entTo').value=t||'17:00'; }
+  $('entDel').style.display=x?'':'none'; $('entDel').textContent='Löschen'; $('entDel').classList.remove('confirm');
+  entAllDayUi();
+  $('entrySheet').style.display='flex';
+}
+function closeEntry(){ $('entrySheet').style.display='none'; entEdit=null; }
+function entTimesVal(){
+  const ds=$('entDate').value; if(!ds)return null;
+  const [y,mo,da]=ds.split('-').map(Number);
+  if($('entAllDay').checked){
+    const de=$('entDateTo').value||ds, [y2,m2,d2]=de.split('-').map(Number);
+    const s=new Date(y,mo-1,da), e=new Date(y2,m2-1,d2+1);
+    return e>s?[s.getTime(),e.getTime(),true]:null;
+  }
+  const [fh,fm]=($('entFrom').value||'').split(':').map(Number), [th,tm]=($('entTo').value||'').split(':').map(Number);
+  if(isNaN(fh)||isNaN(th))return null;
+  const s=new Date(y,mo-1,da,fh,fm||0), e=new Date(y,mo-1,da,th,tm||0);
+  if(e<=s) e.setDate(e.getDate()+1); // z. B. Nachtdienst bis morgens
+  return [s.getTime(),e.getTime(),false];
+}
+async function saveEntry(){
+  const t=entTimesVal(); if(!t){ toast('Datum und Zeit prüfen'); return; }
+  const o=$('entWho').selectedOptions[0]; if(!o){ toast('Für wen ist das?'); return; }
+  const title=$('entTitle').value.trim().slice(0,60)||ENTRY_TYPES[entType][1];
+  const rec={memberId:o.dataset.id||null,person:o.textContent,type:entType,title,start:t[0],end:t[1],allDay:t[2]};
+  const editId=entEdit; closeEntry();
+  await loadGroup();
+  const x=editId?entries.find(e=>e.id===editId):null;
+  if(x) Object.assign(x,rec,{at:Date.now()});
+  else entries.push({id:uuid(),...rec,by:myName(),at:Date.now()});
+  renderAll(); brumm();
+  const ok=await saveKey('entries',entries);
+  toast((x?'Geändert':'Eingetragen')+(ok?'':'. Du bist offline, die anderen sehen es später.'));
+}
+async function deleteEntry(){
+  if(!entEdit)return;
+  const b=$('entDel');
+  if(!entDelArm){ entDelArm=true; b.textContent='Wirklich löschen?'; b.classList.add('confirm');
+    setTimeout(()=>{ if(entDelArm){ entDelArm=false; b.textContent='Löschen'; b.classList.remove('confirm'); } },4000); return; }
+  const id=entEdit; entDelArm=false; closeEntry();
+  await loadGroup();
+  entries=entries.filter(e=>e.id!==id); renderAll();
+  const ok=await saveKey('entries',entries);
+  toast(ok?'Gelöscht':'Gelöscht. Du bist offline, die anderen sehen es später.');
+}
+
+/* ---------- Details teilen pro Kalender ---------- */
+function openCalSheet(id){
+  const m=myMember(), c=m&&(m.calendars||[]).find(x=>x.id===id); if(!c)return;
+  const name=esc((c.label||'Kalender').replace(/^p\d+-caldav\./,'').slice(0,40));
+  sheetAuf(`<h2>${name}</h2><p class="lead">Aktualisiert sich automatisch${c.fetchedAt?', zuletzt '+esc(relShort(c.fetchedAt).replace('vor 0 Std.','gerade eben')):''}.</p>
+    <label class="switchrow" for="calDet"><span>Details teilen</span><input type="checkbox" role="switch" class="switch" id="calDet" ${c.details?'checked':''} onchange="toggleCalDetails('${esc(id)}',this.checked,this)"></label>
+    <p class="note">Ist das an, sieht die Gruppe die Titel deiner Termine, z. B. „Rufdienst“ oder „Frühdienst“. Sonst sehen alle nur, dass du belegt bist.</p>`,'Kalender-Einstellungen');
+}
+async function toggleCalDetails(id,on,inp){
+  if(inp)inp.disabled=true;
+  let ok=false;
+  try{ const r=await fetch(API+'/group/'+groupId+'/caldetails',{method:'PUT',headers:codeHeaders({'Content-Type':'application/json'}),body:JSON.stringify({cal:id,details:!!on})}); ok=r.ok; }catch(e){}
+  if(inp)inp.disabled=false;
+  if(!ok){ if(inp)inp.checked=!on; toast('Hat nicht geklappt. Bist du online?'); return; }
+  await loadGroup();
+  const m=myMember(), c=m&&(m.calendars||[]).find(x=>x.id===id); if(!c)return;
+  c.details=!!on; c.fetchedAt=0;
+  if(!on) c.busy=(c.busy||[]).map(b=>b.slice(0,3));
+  const mc=myCals().find(x=>x.key===c.key); if(mc) rememberMyCals([{...mc,details:!!on}]);
+  renderAll();
+  await saveKey('members',members,true);
+  toast(on?'Details sind sichtbar. Titel kommen gleich.':'Details sind aus. Die anderen sehen nur noch „belegt“.');
+  refreshCals(true);
+}
+
+/* ---------- Gruppenkalender abonnieren ---------- */
+async function feedUrl(){
+  const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${groupId}:${groupCode||''}:friends-feed`));
+  const tok=[...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);
+  return (WORKER_URL||API).replace(/\/$/,'').replace(/^https?:\/\//i,'webcal://')+'/feed/'+groupId+'/'+tok+'.ics';
+}
+let feedKey='';
+function renderFeed(){
+  const el=$('feedUrl'); if(!el||!groupId)return;
+  const k=groupId+'~'+groupCode; if(feedKey===k)return; feedKey=k;
+  feedUrl().then(u=>{ if(feedKey===k) el.textContent=u; }).catch(()=>{ el.textContent=''; feedKey=''; });
+}
+async function subscribeFeed(){ try{ window.location.href=await feedUrl(); }catch(e){ toast('Das klappt in diesem Browser gerade nicht'); } }
+async function copyFeed(){ try{ copyText((await feedUrl()).replace(/^webcal:/,'https:'),'Link kopiert. In Google: „Per URL hinzufügen“.'); }catch(e){ toast('Das klappt in diesem Browser gerade nicht'); } }
 
 /* ================= demo ================= */
 async function loadDemo(){

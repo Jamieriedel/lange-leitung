@@ -94,6 +94,9 @@ async function notifyGroup(env, id, exceptMember, payload) {
   if (changed) await env.DATA.put('p:' + id, JSON.stringify(subs));
 }
 const fmtWhen = ms => new Date(ms).toLocaleString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const ENTRY_LABEL = { homeoffice: 'Homeoffice', urlaub: 'Urlaub', arbeit: 'Arbeit', termin: 'Termin', sonstiges: 'Sonstiges' };
+// Zeitpunkt als ms (Zahl oder ISO-String)
+const toMsAny = v => typeof v === 'number' ? v : (typeof v === 'string' && /^\d+$/.test(v) ? +v : Date.parse(v));
 function newsFor(key, prev, next, who) {
   if (!Array.isArray(next)) return null;
   const old = new Set((Array.isArray(prev) ? prev : []).map(x => x && x.id));
@@ -103,6 +106,14 @@ function newsFor(key, prev, next, who) {
   if (key === 'events') return `${by}Neues Treffen – ${x.title} · ${fmtWhen(x.start)} Uhr`;
   if (key === 'polls') return `${by}Neue Umfrage – ${x.title}`;
   if (key === 'wannados') return `${by}Neues Wanna-do – ${x.text}`;
+  if (key === 'entries') {
+    const ms = toMsAny(x.start);
+    const date = !isFinite(ms) ? '' : x.allDay
+      ? new Date(ms).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit' })
+      : fmtWhen(ms) + ' Uhr';
+    const title = x.title || ENTRY_LABEL[x.type] || 'Eintrag';
+    return `${by}Neuer Eintrag – ${title}${date ? ' · ' + date : ''}`;
+  }
   if (key === 'expenses') return `${x.who} hat ${Number(x.amount).toFixed(2).replace('.', ',')} € eingetragen – ${x.what}`;
   return null;
 }
@@ -137,11 +148,96 @@ async function fetchCal(url) {
   });
   return { status: res.status, contentType: res.headers.get('content-type'), body: (await res.text()).replace(/^﻿/, '') };
 }
-// Nur Zeiten behalten: Titel, Orte, Notizen, Teilnehmer usw. werden entfernt
-function busyOnly(ics) {
+// Nur Zeiten behalten: Titel, Orte, Notizen, Teilnehmer usw. werden entfernt.
+// keepSummary: Titel (SUMMARY) bleibt erhalten – nur wenn „Details teilen" für den Kalender an ist.
+const STRIP_RE = /^(SUMMARY|DESCRIPTION|LOCATION|ATTENDEE|ORGANIZER|URL|ATTACH|CONTACT|COMMENT|CATEGORIES|GEO|RESOURCES|X-[A-Z0-9-]+)[;:]/i;
+const STRIP_RE_KEEP = /^(DESCRIPTION|LOCATION|ATTENDEE|ORGANIZER|URL|ATTACH|CONTACT|COMMENT|CATEGORIES|GEO|RESOURCES|X-[A-Z0-9-]+)[;:]/i;
+function busyOnly(ics, keepSummary = false) {
+  const re = keepSummary ? STRIP_RE_KEEP : STRIP_RE;
   return ics.replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
-    .filter(l => !/^(SUMMARY|DESCRIPTION|LOCATION|ATTENDEE|ORGANIZER|URL|ATTACH|CONTACT|COMMENT|CATEGORIES|GEO|RESOURCES|X-[A-Z0-9-]+)[;:]/i.test(l))
+    .filter(l => !re.test(l))
     .join('\r\n');
+}
+// Gespeicherter Kalender-Link: alt = reiner String, neu = { url, details }
+function calEntry(v) {
+  if (!v) return null;
+  if (typeof v === 'string') return { url: v, details: false };
+  if (typeof v === 'object' && typeof v.url === 'string') return { url: v.url, details: v.details === true };
+  return null;
+}
+
+// ---------- Abo-Feed „Unser Kalender" (Apple/Google abonnieren) ----------
+async function feedToken(groupId, code) {
+  const h = await crypto.subtle.digest('SHA-256', enc.encode(`${groupId}:${code || ''}:friends-feed`));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+}
+function sameStr(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+const icsEsc = x => String(x == null ? '' : x).replace(/\\/g, '\\\\').replace(/[;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+const icsUtc = ms => new Date(ms).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+// Zeile auf 75 Oktette falten (UTF-8-Zeichen nicht zerschneiden)
+function foldLine(line) {
+  const bytes = enc.encode(line);
+  if (bytes.length <= 75) return line;
+  const out = []; let cur = '', n = 0, limit = 75;
+  for (const ch of line) {
+    const b = enc.encode(ch).length;
+    if (n + b > limit) { out.push(cur); cur = ''; n = 0; limit = 74; }
+    cur += ch; n += b;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+// Berlin-Datum (YYYYMMDD) eines Zeitpunkts
+const BERLIN_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit' });
+const berlinYmd = ms => BERLIN_DATE.format(new Date(ms)).replace(/-/g, '');
+const ymdPlusDays = (ymd, n) => new Date(Date.UTC(+ymd.slice(0, 4), +ymd.slice(4, 6) - 1, +ymd.slice(6, 8) + n)).toISOString().slice(0, 10).replace(/-/g, '');
+function buildFeed(data, now) {
+  const name = (data.meta && data.meta.name) || 'Gruppe';
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Friends-App//DE', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:' + icsEsc(name + ' (Friends-App)'), 'X-WR-TIMEZONE:Europe/Berlin',
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H'];
+  const cutoff = now - 30 * 86400000, stamp = icsUtc(now);
+  const uidOf = id => String(id).replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 100) + '@friends-app';
+  for (const ev of Array.isArray(data.events) ? data.events : []) {
+    if (!ev || !ev.id || ev.demo) continue;
+    const s = toMsAny(ev.start); let e = toMsAny(ev.end);
+    if (!isFinite(s)) continue;
+    if (!isFinite(e) || e <= s) e = s + 3600000;
+    if (e < cutoff) continue;
+    L.push('BEGIN:VEVENT', 'UID:' + uidOf(ev.id), 'DTSTAMP:' + stamp, 'DTSTART:' + icsUtc(s), 'DTEND:' + icsUtc(e),
+      'SUMMARY:' + icsEsc(ev.title || 'Treffen'));
+    if (ev.by) L.push('DESCRIPTION:' + icsEsc('Festgelegt von ' + ev.by));
+    L.push('END:VEVENT');
+  }
+  for (const en of Array.isArray(data.entries) ? data.entries : []) {
+    if (!en || !en.id || en.demo) continue;
+    const s = toMsAny(en.start); let e = toMsAny(en.end);
+    if (!isFinite(s)) continue;
+    const title = en.title || ENTRY_LABEL[en.type] || 'Eintrag';
+    const summary = en.person ? `${en.person}: ${title}` : title;
+    let times;
+    if (en.allDay) {
+      if (!isFinite(e) || e <= s) e = s + 1;
+      // Ende kann exklusiv (Mitternacht) oder inklusiv (23:59) sein -> letzter belegter Tag + 1
+      const ds = berlinYmd(s); let de = ymdPlusDays(berlinYmd(e - 1), 1);
+      if (de <= ds) de = ymdPlusDays(ds, 1);
+      times = ['DTSTART;VALUE=DATE:' + ds, 'DTEND;VALUE=DATE:' + de, 'TRANSP:TRANSPARENT'];
+    } else {
+      if (!isFinite(e) || e <= s) e = s + 3600000;
+      times = ['DTSTART:' + icsUtc(s), 'DTEND:' + icsUtc(e)];
+    }
+    if (e < cutoff) continue;
+    L.push('BEGIN:VEVENT', 'UID:' + uidOf(en.id), 'DTSTAMP:' + stamp, ...times);
+    L.push('SUMMARY:' + icsEsc(summary));
+    if (en.type) L.push('CATEGORIES:' + icsEsc(ENTRY_LABEL[en.type] || en.type));
+    L.push('END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(foldLine).join('\r\n') + '\r\n';
 }
 
 export default {
@@ -204,6 +300,19 @@ export default {
         'Content-Disposition': 'inline; filename="treffen.ics"' } });
     }
 
+    // ---- Abo-Feed „Unser Kalender" (ohne Header, für Kalender-Apps) ----
+    const fm = path.match(/^\/feed\/([A-Za-z0-9_-]{1,64})\/([0-9a-fA-F]{1,64})(?:\.ics)?$/);
+    if (fm) {
+      if (!env.DATA) return new Response('KV not configured', { status: 500, headers: CORS });
+      const raw = await env.DATA.get('g:' + fm[1]);
+      if (!raw) return new Response('Not found', { status: 404, headers: CORS });
+      const data = JSON.parse(raw);
+      const want = await feedToken(fm[1], data.meta && data.meta.code);
+      if (!sameStr(want, fm[2].toLowerCase())) return new Response('Not found', { status: 404, headers: CORS });
+      return new Response(buildFeed(data, Date.now()), { headers: { ...CORS, 'Content-Type': 'text/calendar; charset=utf-8',
+        'Cache-Control': 'public, max-age=300', 'Content-Disposition': 'inline; filename="friends-app.ics"' } });
+    }
+
     // ---- Push: Schlüssel + Anmeldungen ----
     if (path === '/push/key') {
       if (!env.DATA) return json({ error: 'KV not configured' }, 500);
@@ -229,7 +338,7 @@ export default {
     }
 
     // ---- Kalender-Links einer Gruppe (privat, nie an Clients zurückgegeben) ----
-    const cu = path.match(/^\/group\/([A-Za-z0-9_-]{1,64})\/(calurl|cal\/([A-Za-z0-9_-]{1,64}))$/);
+    const cu = path.match(/^\/group\/([A-Za-z0-9_-]{1,64})\/(calurl|caldetails|cal\/([A-Za-z0-9_-]{1,64}))$/);
     if (cu) {
       if (!env.DATA) return json({ error: 'KV not configured' }, 500);
       const id = cu[1];
@@ -238,16 +347,28 @@ export default {
       if (cu[2] === 'calurl' && request.method === 'PUT') {
         let b; try { b = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
         if (!b || !b.cal || !/^(https?|webcal):\/\//i.test(b.url || '')) return json({ error: 'bad' }, 400);
-        urls[String(b.cal).slice(0, 64)] = String(b.url).slice(0, 2000);
+        const calId = String(b.cal).slice(0, 64), prevEntry = calEntry(urls[calId]);
+        // details nicht mitgeschickt -> bisherige Einstellung behalten
+        const details = typeof b.details === 'boolean' ? b.details : !!(prevEntry && prevEntry.details);
+        urls[calId] = { url: String(b.url).slice(0, 2000), details };
         await env.DATA.put('u:' + id, JSON.stringify(urls));
-        return json({ ok: true });
+        return json({ ok: true, details });
+      }
+      if (cu[2] === 'caldetails' && request.method === 'PUT') {
+        let b; try { b = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
+        if (!b || !b.cal || typeof b.details !== 'boolean') return json({ error: 'bad' }, 400);
+        const calId = String(b.cal).slice(0, 64), ce = calEntry(urls[calId]);
+        if (!ce) return json({ error: 'unknown' }, 404);
+        urls[calId] = { url: ce.url, details: b.details };
+        await env.DATA.put('u:' + id, JSON.stringify(urls));
+        return json({ ok: true, details: b.details });
       }
       if (cu[3] && request.method === 'GET') {
-        const url = urls[cu[3]]; if (!url) return json({ error: 'unknown' }, 404);
+        const ce = calEntry(urls[cu[3]]); if (!ce) return json({ error: 'unknown' }, 404);
         try {
-          const r = await fetchCal(url);
+          const r = await fetchCal(ce.url);
           if (!/BEGIN:VCALENDAR/i.test(r.body.slice(0, 10000))) return json({ error: 'not a calendar', status: r.status }, 502);
-          return new Response(busyOnly(r.body), { headers: { ...CORS, 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });
+          return new Response(busyOnly(r.body, ce.details), { headers: { ...CORS, 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-store' } });
         } catch (e) { return json({ error: 'fetch failed' }, 502); }
       }
       return json({ error: 'method not allowed' }, 405);
@@ -323,7 +444,7 @@ async function runSchedule(env, now) {
     const data = JSON.parse(raw), urls = JSON.parse(urlsRaw);
     groups[id] = data;
     for (const m of data.members || []) for (const c of m.calendars || [])
-      if (c.id && urls[c.id] && now - (c.fetchedAt || 0) > STALE_MS) todo.push({ id, cal: c, url: urls[c.id], age: c.fetchedAt || 0 });
+      if (c.id && calEntry(urls[c.id]) && now - (c.fetchedAt || 0) > STALE_MS) { const ce = calEntry(urls[c.id]); todo.push({ id, cal: c, url: ce.url, details: ce.details, age: c.fetchedAt || 0 }); }
   }
   todo.sort((a, b) => a.age - b.age);
   const batch = todo.slice(0, PER_RUN);
@@ -332,7 +453,7 @@ async function runSchedule(env, now) {
     try {
       const r = await fetchCal(t.url);
       if (!/BEGIN:VCALENDAR/i.test(r.body.slice(0, 10000))) return;
-      t.cal.busy = parseBusy(busyOnly(r.body));
+      t.cal.busy = t.details ? parseBusy(busyOnly(r.body, true), 90, now, true) : parseBusy(busyOnly(r.body));
       t.cal.fetchedAt = now; touched.add(t.id);
     } catch (e) {}
   }));
