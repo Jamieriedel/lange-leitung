@@ -126,6 +126,7 @@ function icsFile(u) {
 async function fetchCal(url) {
   if (url.startsWith('webcal://')) url = 'https://' + url.slice(9);
   const t = new URL(url);
+  if (t.protocol === 'http:') t.protocol = 'https:';
   if (t.protocol !== 'https:') throw new Error('only https');
   const res = await fetch(t.toString(), {
     headers: {
@@ -159,10 +160,11 @@ export default {
       try { t = new URL(target); } catch (e) { return new Response('Bad url', { status: 400, headers: CORS }); }
       // Jeder HTTPS-Kalender erlaubt (iCloud, Google, Dienstplan-Apps wie Swisio …),
       // aber durchgereicht wird NUR echter iCalendar-Inhalt – kein Allzweck-Proxy.
-      if (t.protocol !== 'https:')
-        return new Response('Only https', { status: 403, headers: CORS });
+      if (t.protocol !== 'https:' && t.protocol !== 'http:')
+        return new Response('Only http(s)', { status: 403, headers: CORS });
+      if (t.protocol === 'http:') t.protocol = 'https:'; // erst verschlüsselt versuchen
       try {
-        const res = await fetch(t.toString(), {
+        let res = await fetch(t.toString(), {
           headers: {
             // Manche Dienstplan-Server (z.B. Swisio) liefern nur „echten" Clients aus
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
@@ -170,7 +172,12 @@ export default {
             'Accept-Language': 'de-DE,de;q=0.9',
           },
           redirect: 'follow',
-        });
+        }).catch(() => null);
+        if ((!res || !res.ok) && /^http:/i.test(u.searchParams.get('url') || '')) {
+          const h = new URL(t.toString()); h.protocol = 'http:';
+          res = await fetch(h.toString(), { headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15', 'Accept': 'text/calendar, text/plain, */*' }, redirect: 'follow' });
+        }
+        if (!res) throw new Error('fetch failed');
         const body = (await res.text()).replace(/^﻿/, '');
         if (u.searchParams.get('debug') === '1') {
           return new Response(JSON.stringify({
@@ -230,7 +237,7 @@ export default {
       const raw = await env.DATA.get('u:' + id); const urls = raw ? JSON.parse(raw) : {};
       if (cu[2] === 'calurl' && request.method === 'PUT') {
         let b; try { b = await request.json(); } catch (e) { return json({ error: 'bad json' }, 400); }
-        if (!b || !b.cal || !/^(https|webcal):\/\//i.test(b.url || '')) return json({ error: 'bad' }, 400);
+        if (!b || !b.cal || !/^(https?|webcal):\/\//i.test(b.url || '')) return json({ error: 'bad' }, 400);
         urls[String(b.cal).slice(0, 64)] = String(b.url).slice(0, 2000);
         await env.DATA.put('u:' + id, JSON.stringify(urls));
         return json({ ok: true });

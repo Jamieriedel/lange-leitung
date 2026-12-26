@@ -941,17 +941,32 @@ async function fetchIcs(url){
   }
   return null;
 }
+// Verständliche Fehlermeldung: fragt den Server, was der Kalender-Anbieter zurückgibt
+async function linkProblem(url){
+  try{
+    const r=await fetch(WORKER_URL.replace(/\/$/,'')+'/?debug=1&url='+encodeURIComponent(url));
+    const d=await r.json();
+    if(d.status===401||d.status===403||d.status===404||d.status===410) return 'Der Kalender-Anbieter lehnt den Link ab ('+d.status+'). Meist ist er abgelaufen – in der Dienstplan-/Kalender-App einen neuen Link erzeugen.';
+    if(d.status>=500) return 'Der Server des Kalender-Anbieters hat gerade Probleme ('+d.status+'). Bitte später nochmal versuchen.';
+    if(!d.isCalendar) return 'Unter dem Link liegt kein Kalender, sondern eine Webseite (z. B. Login). Bitte den Abo-/iCal-Link nehmen, nicht den normalen Web-Link.';
+  }catch(e){}
+  return 'Der Link lädt nicht. Prüf ihn nochmal – oder nutz als Notfall die .ics-Datei.';
+}
 async function handleUrl(){
-  let url=$('urlInput').value.trim(); if(!url)return;
+  let raw=$('urlInput').value.trim(); if(!raw)return;
+  // Aus geteiltem Text den Link herausziehen ("Mein Dienstplan: https://… ")
+  const m=raw.match(/(webcals?|https?):\/\/[^\s<>"']+/i);
+  let url=(m?m[0]:raw).replace(/[).,;]+$/,'');
+  if(/^webcals?:\/\//i.test(url)) url='https://'+url.replace(/^webcals?:\/\//i,'');
+  if(!/^https?:\/\//i.test(url)){ toast('Das sieht nicht wie ein Kalender-Link aus (beginnt mit webcal:// oder https://)'); return; }
   const name=$('personName').value.trim();
   if(!name){ toast('Erst einen Namen eintragen'); $('personName').focus(); return; }
   try{localStorage.setItem('fs2.name',name);}catch(e){}
-  if(url.startsWith('webcal://'))url='https://'+url.slice(9);
   const btn=$('urlBtn'); const old=btn.textContent;
   btn.disabled=true; btn.textContent='Lädt…';
   const text=await fetchIcs(url);
   btn.disabled=false; btn.textContent=old;
-  if(!text){ toast('Der Link lädt nicht. Prüf ihn nochmal oder lade eine Datei hoch.'); return; }
+  if(!text){ toast(await linkProblem(url),7000); return; }
   let label='Link'; try{label=new URL(url).hostname.replace(/^www\./,'');}catch(e){}
   try{
     const cal={id:uuid(),key:'l'+fnv(url),src:'link',label,incAllDay:$('incAllDay').checked,busy:parseICS(text),fetchedAt:Date.now()};
@@ -1262,8 +1277,8 @@ function fallbackCopy(txt,done){
   }catch(e){ toast(txt); }
 }
 let toastTimer=null;
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2600); }
+function toast(msg,ms){ const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),ms||2600); }
 
 /* ================= tour ================= */
 const TOUR=[
