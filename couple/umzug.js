@@ -16,7 +16,7 @@
   const link = NEU + '#c=' + c.id + '~' + c.key + '~' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const home = navigator.standalone === true && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
   document.getElementById('m').innerHTML = '<img src="icons/icon-192.png?v=4" alt=""><h1>Die Couple-App ist umgezogen</h1>' + (home
-    ? '<p>Eure Daten kommen mit. Auf dem iPhone geht das in vier Schritten:</p><ol><li>Unten deinen Link kopieren.</li><li>Safari öffnen, den Link oben einfügen und laden.</li><li>Teilen, „Zum Home-Bildschirm“.</li><li>Die neue App öffnen, „Meinen Link einfügen“ wählen und denselben Link einfügen.</li></ol><button id="go">Meinen Link kopieren</button><small>Der Link ist nur für dich. Schick ihn niemandem. Die alte App kannst du danach löschen.</small>'
+    ? '<p>Eure Daten kommen mit. So geht es weiter:</p><ol><li>Unten deinen Link kopieren.</li><li>Safari öffnen, den Link oben einfügen und laden.</li><li>Dort zeigt dir die App, wie sie auf deinen Home-Bildschirm kommt.</li></ol><button id="go">Meinen Link kopieren</button><small>Der Link ist nur für dich. Schick ihn niemandem. Die alte App kannst du danach löschen.</small>'
     : '<p>Sie hat jetzt eine eigene, besser geschützte Adresse. Eure Daten kommen mit, du bleibst angemeldet.</p><a class="b" id="to">Jetzt umziehen</a><small>Macht das beide einmal auf eurem Handy. Mitteilungen schaltest du danach unter „Mehr“ neu ein.</small>');
   const go = document.getElementById('go'), to = document.getElementById('to');
   if(to) to.href = link;
