@@ -8,11 +8,16 @@ compatibility_date = "2026-11-16"
 binding = "DATA"
 id = "9ed8b09e04304c31ba15707d861f39e2"
 
+# Fehler ja, aber keine Protokolle der Aufrufe: In den Adressen stehen Gruppen-Nummern und Abo-Schlüssel.
 [observability]
 enabled = true
 
+[observability.logs]
+enabled = true
+invocation_logs = false
+
 [triggers]
-crons = ["*/10 * * * *"]
+crons = ["17 * * * *"]
 
 # Couple-App: ein stark konsistenter Speicher pro Paar
 [[durable_objects.bindings]]
@@ -22,3 +27,12 @@ class_name = "CoupleStore"
 [[migrations]]
 tag = "couple-v1"
 new_sqlite_classes = ["CoupleStore"]
+
+# Friends-App: ein Speicher pro Gruppe (gruppe.js)
+[[durable_objects.bindings]]
+name = "GRUPPE"
+class_name = "Gruppe"
+
+[[migrations]]
+tag = "gruppe-v1"
+new_sqlite_classes = ["Gruppe"]

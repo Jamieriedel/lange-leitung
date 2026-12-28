@@ -1,0 +1,8 @@
+/* Impressum, Datenschutzerklärung, Nutzungsbedingungen */
+@font-face{font-family:"Gabarito";src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
+:root{--bg:#f4f1f8;--ink:#24152f;--muted:#655a70;--link:#432366}
+@media (prefers-color-scheme:dark){:root{--bg:#160e1f;--ink:#f3edf8;--muted:#b7a9c6;--link:#d9c2f3}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16.5px/1.6 "Gabarito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 20px 60px;overflow-wrap:anywhere}
+a{color:var(--link)}h1{font-size:clamp(28px,9vw,36px);line-height:1.15;margin:18px 0 14px;hyphens:auto}h2{font-size:21px;line-height:1.25;margin:34px 0 8px}
+p{margin:0}p+p,ul+p,p+ul{margin-top:12px}ul{margin:0;padding-left:20px}li+li{margin-top:8px}.stand{margin-top:34px;color:var(--muted);font-size:14.5px}

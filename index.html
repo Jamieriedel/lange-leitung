@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://lange-leitung-proxy.jamie-lee-riedel.workers.dev; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -15,8 +17,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Friends">
 <title>Friends-App – Gemeinsame freie Zeiten finden</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ical.js/1.5.0/ical.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.4.4/lz-string.min.js"></script>
+<script src="ical.min.js?v=20"></script>
+<script src="abgleich.js?v=20"></script>
+<script src="mehr.js?v=20"></script>
 <style>
   @font-face{font-family:"Gabarito";src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
   /* Gelb heißt: hier haben alle Zeit. Außerdem ist es die Farbe hinter Mo, Pi und Blu. */
@@ -239,6 +242,13 @@
   .links button{border:0;background:none;text-align:left;font-size:16px;font-weight:600;min-height:52px;padding:0;border-top:1px solid var(--line);display:flex;align-items:center;gap:12px}
   .links button:first-child{border-top:0}
   footer{margin-top:28px;font-size:14px;color:var(--muted)}
+  .recht{font-size:14px;color:var(--muted);text-align:center;margin-top:18px}
+  .recht a{color:inherit;display:inline-block;padding:6px 2px}
+  .links button.rot{color:var(--red)}
+  .exp .ed{border:0;background:none;padding:0;text-align:left;flex:1;min-width:0;min-height:44px}
+  .settle .row .btn{flex:none}
+  .satz{color:var(--act-ink);font-size:15px;margin-top:6px;min-height:22px}
+  .calchip.kaputt{color:var(--red)}
 
   /* Fenster */
   .overlay{position:fixed;inset:0;background:rgba(22,14,31,.6);z-index:70;display:flex;align-items:center;justify-content:center;padding:16px}
@@ -593,11 +603,10 @@
     <div id="gatePaneNew" style="display:none">
       <div class="f"><label for="newGroupName">Wie heißt eure Gruppe?</label>
       <input type="text" id="newGroupName" placeholder="z. B. Lange Leitung" autocomplete="off" onkeydown="if(event.key==='Enter')createGroup()"></div>
-      <div class="f"><label for="newGroupCode">Zugangscode</label>
-      <input type="text" id="newGroupCode" placeholder="Leer lassen, dann kommt einer von uns" autocomplete="off" autocapitalize="off" onkeydown="if(event.key==='Enter')createGroup()"></div>
       <button class="btn btn-main btn-wide" style="margin-top:18px" onclick="createGroup()">Gruppe anlegen</button>
-      <p class="note">Danach bekommst du einen Link für alle. Der Code steckt schon drin und hält Fremde draußen.</p>
+      <p class="note">Danach bekommst du einen Link für alle. Darin steckt ein Zugangscode, der Fremde draußen hält.</p>
     </div>
+    <p class="recht">Mit dem Öffnen oder Anlegen einer Gruppe gelten die <a href="nutzung.html">Nutzungsbedingungen</a>. <a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></p>
   </div>
 </div>
 
@@ -726,7 +735,9 @@
           <div><label for="expWho">Bezahlt von</label><input type="text" id="expWho" list="names" placeholder="Name" autocomplete="off" onkeydown="if(event.key==='Enter')addExpense()"><datalist id="names"></datalist></div>
           <div><label for="expAmount">Betrag in €</label><input type="number" inputmode="decimal" id="expAmount" placeholder="0,00" min="0" step="0.01" onkeydown="if(event.key==='Enter')addExpense()"></div>
         </div>
-        <button class="btn btn-main btn-wide" style="margin-top:16px" onclick="addExpense()">Eintragen</button>
+        <div class="f" id="expFuerSect"><label>Für wen</label><div class="pills" id="expFuer"></div></div>
+        <button class="btn btn-main btn-wide" style="margin-top:16px" id="expBtn" onclick="addExpense()">Eintragen</button>
+        <button class="btn btn-text btn-wide" id="expStop" style="display:none" onclick="expAbbruch()">Abbrechen</button>
       </div>
       <div id="settleBox"></div>
       <ul class="list" id="expList" style="margin-top:20px"></ul>
@@ -742,7 +753,7 @@
 
     <section class="sec" id="cardAdd">
       <h2>Kalender dazulegen</h2>
-      <p class="lead">Die anderen sehen nur, wann du belegt bist. Was du vorhast, bleibt bei dir, außer du teilst die Details.</p>
+      <p class="lead">Die Gruppe sieht nur, wann du belegt bist, außer du teilst die Details. Der Link selbst bleibt auf dem Server und wird nicht angezeigt.</p>
       <div class="nudge" id="myCalsBox" style="display:none;margin:0 0 14px"></div>
       <div class="box">
         <div><label for="personName">Dein Name</label><input type="text" id="personName" placeholder="z. B. Jamie" autocomplete="off"></div>
@@ -760,12 +771,19 @@
       </div>
     </section>
 
+    <section class="sec">
+      <h2>Keinen Kalender?</h2>
+      <p class="lead">Trag ein, wann du normalerweise arbeitest. Urlaub und Ausnahmen gehen in der „Woche“.</p>
+      <button class="btn btn-soft btn-wide" onclick="openFest()">Feste Arbeitszeiten</button>
+    </section>
+
     <section class="sec" id="shareBar">
       <h2>Freunde einladen</h2>
       <p class="lead">Wer den Link öffnet, ist direkt drin. Ohne Konto.</p>
       <button class="btn btn-main btn-wide" onclick="shareRound()"><svg class="i"><use href="#i-share"/></svg>Link teilen</button>
       <button class="btn btn-soft btn-wide" style="margin-top:8px" onclick="zeigQR()">QR-Code zeigen</button>
       <details style="margin-top:6px"><summary>ID und Code anzeigen</summary><div class="codes" id="shareCodes"></div></details>
+      <div class="nudge" id="kurzCode" style="display:none"></div>
     </section>
 
     <section class="sec">
@@ -777,8 +795,13 @@
       <button id="renameBtn" onclick="startRename()"><svg class="i"><use href="#i-pen"/></svg>Gruppe umbenennen</button>
       <button onclick="startTour()"><svg class="i"><use href="#i-help"/></svg>So funktioniert's</button>
       <button onclick="switchGroup()"><svg class="i"><use href="#i-swap"/></svg>Andere Gruppe öffnen</button>
+      <button onclick="sichern()"><svg class="i"><use href="#i-share"/></svg>Daten als Datei sichern</button>
+      <button onclick="openNeuerLink()"><svg class="i"><use href="#i-link"/></svg>Neuen Einladungs-Link erzeugen</button>
+      <button onclick="openVerlassen()"><svg class="i"><use href="#i-r"/></svg>Gruppe verlassen</button>
+      <button class="rot" onclick="openLoeschen()"><svg class="i"><use href="#i-x"/></svg>Gruppe für alle löschen</button>
     </section>
-    <footer>Alle mit dem Link sehen dieselbe Gruppe, live und ohne Login.</footer>
+    <footer>Alle mit dem Link sehen dieselbe Gruppe, ohne Konto.</footer>
+    <p class="recht"><a href="datenschutz.html">Datenschutz</a> · <a href="nutzung.html">Nutzungsbedingungen</a> · <a href="impressum.html">Impressum</a></p>
   </main>
 </div>
 
@@ -832,6 +855,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="entHead">
     <button class="close-x" aria-label="Schließen" onclick="closeEntry()"><svg class="i"><use href="#i-x"/></svg></button>
     <h2 id="entHead">Eintragen</h2>
+    <div class="f" id="entSatzF"><label for="entSatz">Einfach reinschreiben</label><input type="text" id="entSatz" maxlength="120" placeholder="z. B. Fr 19 Uhr Zahnarzt" autocomplete="off" oninput="satzGelesen()" onkeydown="if(event.key==='Enter')saveEntry()"><p class="satz" id="entSatzInfo" aria-live="polite"></p></div>
     <div class="typechips" id="entTypes" role="radiogroup" aria-label="Art"></div>
     <div class="f"><label for="entTitle">Titel</label><input type="text" id="entTitle" maxlength="60" placeholder="z. B. Homeoffice" onkeydown="if(event.key==='Enter')saveEntry()"></div>
     <div class="f"><label for="entWho">Für wen</label><select id="entWho"></select></div>
@@ -907,9 +931,6 @@ function loadLocal(){
     myId=localStorage.getItem('fs2.myid'); if(!myId){ myId=uuid(); localStorage.setItem('fs2.myid',myId); }
   }catch(e){ myId=uuid(); }
 }
-function persistLocal(){ try{
-  if(groupId) localStorage.setItem('fs2.cache.'+groupId,JSON.stringify({groupName,members,wannados,polls,expenses,events,entries,code:groupCode}));
-}catch(e){} }
 
 /* ================= Gruppen ================= */
 let groupCode='';            // Zugangscode der Gruppe
@@ -932,10 +953,10 @@ function showGate(){
   $('groupGate').style.display='flex';
   if($('gateTabs'))$('gateTabs').style.display='flex';
   if($('gatePaneJoin')){gateMode('join'); $('gatePaneJoin').style.display='block';}
-  ['joinId','joinCode','newGroupName','newGroupCode'].forEach(i=>{if($(i))$(i).value='';});
+  ['joinId','joinCode','newGroupName'].forEach(i=>{if($(i))$(i).value='';});
   const r=recentGroups();
   $('recentGroups').innerHTML = r.length
-    ? '<label>Deine Gruppen</label>'+r.map(g=>`<button class="gbtn" onclick="enterGroup('${g.id}',null,${g.code?`'${esc(g.code)}'`:'null'})">${esc(g.name)}</button>`).join('')
+    ? '<label>Deine Gruppen</label>'+r.map((g,i)=>`<button class="gbtn" onclick="openRecent(${i})">${esc(g.name)}</button>`).join('')
     : '';
 }
 function gateMode(mode){
@@ -955,41 +976,6 @@ function joinGroup(){
   if(id.length<4){ toast('Das sieht nicht wie eine Gruppen-ID aus'); return; }
   enterGroup(id,null,code||null,false,true);
 }
-function createGroup(){
-  const name=$('newGroupName').value.trim(); if(!name){ $('newGroupName').focus(); return; }
-  let code=($('newGroupCode')?$('newGroupCode').value.trim():'');
-  if(!code) code=Math.random().toString(36).slice(2,6); // kurzer Default-Code
-  const id=(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,24)||'gruppe')+'-'+Math.random().toString(36).slice(2,8);
-  groupName=name; groupCode=code;
-  enterGroup(id,name,code,true);
-}
-async function enterGroup(id,presetName,code,isNew,viaJoin){
-  groupId=id;
-  if(presetName)groupName=presetName;
-  if(code!=null)groupCode=code;
-  const hadCache=!!localStorage.getItem('fs2.cache.'+id);
-  history.replaceState(null,'',location.pathname+'#g='+id);
-  $('groupGate').style.display='none';
-  $('appWrap').style.display='';
-  try{ const c=JSON.parse(localStorage.getItem('fs2.cache.'+id)||'null'); if(c){ groupName=c.groupName||groupName; members=c.members||[]; wannados=c.wannados||[]; polls=c.polls||[]; expenses=c.expenses||[]; events=c.events||[]; entries=c.entries||[]; if(c.code&&code==null)groupCode=c.code; } }catch(e){}
-  renderAll();
-  const cached={members:members.slice(),wannados:wannados.slice(),polls:polls.slice(),expenses:expenses.slice(),events:events.slice(),entries:entries.slice()};
-  const res=await loadGroup();
-  if(res==='locked'){ askCode(id); return; }
-  if(res==='ok'||res==='empty') await reconcile(cached);
-  syncMyCalUrls().then(()=>refreshCals());
-  // Beitritt zu einer Gruppe, die es nicht gibt
-  if(viaJoin && res==='empty' && !hadCache){
-    groupId=null; showGate();
-    toast('Gruppe nicht gefunden – prüfe die ID');
-    return;
-  }
-  if(isNew) await saveMeta();
-  rememberGroup(id,groupName,groupCode);
-  history.replaceState(null,'',location.pathname+'#g='+id+(groupCode?'~'+encodeURIComponent(groupCode):''));
-  startSync();
-  maybeStartTour();
-}
 function askCode(id){
   stopSync();
   $('appWrap').style.display='none';
@@ -998,90 +984,33 @@ function askCode(id){
   if($('gatePaneJoin'))$('gatePaneJoin').style.display='none';
   if($('gatePaneNew'))$('gatePaneNew').style.display='none';
   $('recentGroups').innerHTML=`<label>Zugangscode für „${esc(groupName||'diese Gruppe')}"</label>
-    <div class="inline"><input type="text" id="codeInput" placeholder="Code" autocapitalize="off" onkeydown="if(event.key==='Enter')tryCode('${id}')">
+    <div class="inline"><input type="text" id="codeInput" placeholder="Code oder neuer Link" autocapitalize="off" onkeydown="if(event.key==='Enter')tryCode('${id}')">
     <button class="btn btn-main" onclick="tryCode('${id}')">Öffnen</button></div>
-    <p class="note">Den Code hat jeder aus der Gruppe. Oder du nimmst den ganzen Einladungs-Link, da steckt er schon drin.</p>`;
+    <p class="note">Den Code hat jeder aus der Gruppe. Oder du nimmst den ganzen Einladungs-Link, da steckt er schon drin.</p>
+    <button class="btn btn-text btn-wide" onclick="switchGroup()">Andere Gruppe öffnen</button>`;
   $('gateTitle').textContent='Einmal den Code, bitte';
 }
 async function tryCode(id){
-  const code=$('codeInput').value.trim(); if(!code)return;
+  const code=codeAus($('codeInput').value); if(!code)return;
   groupCode=code;
   const res=await loadGroup();
   if(res==='locked'){ toast('Code stimmt nicht'); return; }
+  if(res!=='ok'){ if(res==='gesperrt')toast('Zu viele falsche Codes. Versuch es in einer Stunde nochmal.',6000); else if(res==='offline')toast('Keine Verbindung'); return; }
   $('gateTitle').textContent='Wann können alle?';
   if($('gateTabs'))$('gateTabs').style.display='flex';
   $('groupGate').style.display='none'; $('appWrap').style.display='';
-  rememberGroup(id,groupName,groupCode); renderAll(); startSync(); maybeStartTour();
-  syncMyCalUrls().then(()=>refreshCals());
+  await drin(id);
 }
-function switchGroup(){ stopSync(); $('results').innerHTML=''; $('bestBox').innerHTML=''; tagSel=null; slotSel=null; switchMain('plan'); groupId=null; members=[];wannados=[];polls=[];expenses=[];events=[];entries=[];groupCode='';groupName='';
+function switchGroup(){ stopSync(); $('results').innerHTML=''; $('bestBox').innerHTML=''; tagSel=null; slotSel=null; switchMain('plan'); groupId=null; leeren(); groupCode='';groupName='';
   $('gateTitle').textContent='Wann können alle?'; showGate(); }
 
 /* ================= KV-Sync ================= */
-function applyData(d){
-  if(Array.isArray(d.members)) members=d.members;
-  if(Array.isArray(d.wannados)) wannados=d.wannados;
-  if(Array.isArray(d.polls)) polls=d.polls;
-  if(Array.isArray(d.expenses)) expenses=d.expenses;
-  if(Array.isArray(d.events)) events=d.events;
-  if(Array.isArray(d.entries)) entries=d.entries;
-  if(d.meta && d.meta.name){ groupName=d.meta.name; }
-  if(d.meta && d.meta.code!=null && !groupCode) groupCode=d.meta.code;
-  lastUpdated=d._updated||0;
-}
 function codeHeaders(extra){ return Object.assign({'X-Group-Code':groupCode||''}, extra||{}); }
 function myName(){ try{return localStorage.getItem('fs2.name')||'';}catch(e){return '';} }
-// Lokal liegende Einträge (z.B. aus Zeiten ohne Server-Verbindung) mit dem Server zusammenführen
-let serverHadMeta=false;
-async function reconcile(cached){
-  const lists={members:()=>members,wannados:()=>wannados,polls:()=>polls,expenses:()=>expenses,events:()=>events,entries:()=>entries};
-  const setters={members:v=>members=v,wannados:v=>wannados=v,polls:v=>polls=v,expenses:v=>expenses=v,events:v=>events=v,entries:v=>entries=v};
-  for(const key of Object.keys(lists)){
-    const server=lists[key](), local=cached[key]||[];
-    const ids=new Set(server.map(x=>x.id));
-    const missing=local.filter(x=>x&&x.id&&!ids.has(x.id)&&!x.demo);
-    if(missing.length){ setters[key](server.concat(missing)); await saveKey(key,lists[key](),true); }
-  }
-  if(!serverHadMeta && groupName) await saveMeta();
-  persistLocal(); renderAll();
-}
-// Rückgabe: 'locked' | 'empty' | 'ok' | 'offline'
-async function loadGroup(){
-  if(!groupId)return 'offline';
-  try{
-    const res=await fetch(API+'/group/'+groupId,{headers:codeHeaders()});
-    if(res.status===403) return 'locked';
-    if(!res.ok)return 'offline';
-    const d=await res.json();
-    const exists=!!(d && (d.meta || (Array.isArray(d.members)&&d.members.length) || d._updated));
-    serverHadMeta=!!(d && d.meta && d.meta.name);
-    if(d && typeof d==='object'){ applyData(d); persistLocal(); renderAll(); }
-    return exists?'ok':'empty';
-  }catch(e){/* offline: Cache bleibt */ return 'offline'; }
-}
-async function saveKey(key,value,silent){
-  persistLocal();
-  if(!groupId)return false;
-  try{
-    saving=true;
-    const h={'Content-Type':'application/json','X-Member-Id':myId||'','X-Member-Name':encodeURIComponent(myName())}; if(silent)h['X-Silent']='1';
-    const res=await fetch(API+'/group/'+groupId+'/'+key,{method:'PUT',headers:codeHeaders(h),body:JSON.stringify(value)});
-    saving=false; lastUpdated=Date.now();
-    return res.ok;
-  }catch(e){ saving=false; return false; }
-}
 async function saveMembers(){ return saveKey('members',members); }
 async function saveWannados(){ return saveKey('wannados',wannados); }
 async function savePolls(){ return saveKey('polls',polls); }
 async function saveExpenses(){ return saveKey('expenses',expenses); }
-async function saveMeta(){ if(!groupId)return; try{ await fetch(API+'/group/'+groupId+'/meta',{method:'PUT',headers:codeHeaders({'Content-Type':'application/json'}),body:JSON.stringify({name:groupName,code:groupCode})}); }catch(e){} }
-function startSync(){ stopSync(); syncTimer=setInterval(async()=>{ if(saving)return;
-  try{ const res=await fetch(API+'/group/'+groupId,{headers:codeHeaders()}); if(!res.ok)return; const d=await res.json();
-    if(d && (d._updated||0)>lastUpdated){ applyData(d); persistLocal(); renderAll(); }
-  }catch(e){}
-},5000);
-  clearInterval(window._refT); window._refT=setInterval(()=>refreshCals(),10*60000); }
-function stopSync(){ if(syncTimer){clearInterval(syncTimer);syncTimer=null;} }
 function applySettings(){
   let s={}; try{s=JSON.parse(localStorage.getItem('fs2.settings')||'{}');}catch(e){}
   if(s.from)$('fromDate').value=s.from;
@@ -1123,7 +1052,7 @@ function renderAll(){
       ${avatar(m)}
       <div class="m-meta">
         <div class="m-name">${esc(m.name)}${m.demo?'<span class="badge">Beispiel</span>':''}</div>
-        <div>${cals.map(c=>calChip(c,!!me&&me.id===m.id)).join('')}</div>
+        <div>${cals.map(c=>calChip(c,!!me&&me.id===m.id)).join('')}${m.fest?festChip(m,!!me&&me.id===m.id):''}</div>
       </div>
       ${delBtn}
     </li>`;}).join('');
@@ -1141,9 +1070,11 @@ function renderAll(){
 function askDelete(id){ pendingDelete=id; renderAll(); setTimeout(()=>{if(pendingDelete===id){pendingDelete=null;renderAll();}},4000); }
 async function removeMember(id){
   pendingDelete=null;
-  members=members.filter(m=>m.id!==id);
+  await loadGroup();
+  const hatte=entries.some(x=>x.memberId===id);
+  members=members.filter(m=>m.id!==id); entries=entries.filter(x=>x.memberId!==id);
   renderAll();
-  const ok=await saveMembers();
+  const ok=await saveMembers(); if(hatte) await saveKey('entries',entries,true);
   toast(ok?'Entfernt':'Entfernt. Du bist offline, die anderen sehen es später.');
 }
 
@@ -1171,39 +1102,6 @@ async function handleFiles(){
   rememberMyCals(cals.map(c=>({key:c.key,label:c.label,incAllDay:c.incAllDay,details:c.details,busy:c.busy,src:'file'})));
   toast('Datei ist drin. Neue Termine kommen damit aber nicht nach.');
 }
-// Dein eigener Cloudflare-Worker-Proxy. Nach dem Deploy hier eintragen,
-// z. B. 'https://lange-leitung-proxy.DEINNAME.workers.dev'. Leer = nur öffentliche Proxys.
-const WORKER_URL='https://lange-leitung-proxy.jamie-lee-riedel.workers.dev';
-async function fetchIcs(url){
-  // 1) eigener Worker (falls gesetzt), 2) direkt, 3) öffentliche Proxys als Netz
-  const tries=[
-    ...(WORKER_URL?[u=>WORKER_URL.replace(/\/$/,'')+'/?url='+encodeURIComponent(u)]:[]),
-    u=>u,
-    u=>'https://corsproxy.io/?url='+encodeURIComponent(u),
-    u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),
-    u=>'https://thingproxy.freeboard.io/fetch/'+u
-  ];
-  for(const build of tries){
-    try{
-      const res=await fetch(build(url),{redirect:'follow'});
-      if(!res.ok)continue;
-      const text=await res.text();
-      if(text&&text.indexOf('BEGIN:VCALENDAR')!==-1)return text;
-    }catch(e){/* next */}
-  }
-  return null;
-}
-// Verständliche Fehlermeldung: fragt den Server, was der Kalender-Anbieter zurückgibt
-async function linkProblem(url){
-  try{
-    const r=await fetch(WORKER_URL.replace(/\/$/,'')+'/?debug=1&url='+encodeURIComponent(url));
-    const d=await r.json();
-    if(d.status===401||d.status===403||d.status===404||d.status===410) return 'Der Kalender-Anbieter lehnt den Link ab ('+d.status+'). Meist ist er abgelaufen – in der Dienstplan-/Kalender-App einen neuen Link erzeugen.';
-    if(d.status>=500) return 'Der Server des Kalender-Anbieters hat gerade Probleme ('+d.status+'). Bitte später nochmal versuchen.';
-    if(!d.isCalendar) return 'Unter dem Link liegt kein Kalender, sondern eine Webseite (z. B. Login). Bitte den Abo-/iCal-Link nehmen, nicht den normalen Web-Link.';
-  }catch(e){}
-  return 'Der Link lädt nicht. Prüf ihn nochmal – oder nutz als Notfall die .ics-Datei.';
-}
 async function handleUrl(){
   let raw=$('urlInput').value.trim(); if(!raw)return;
   // Aus geteiltem Text den Link herausziehen ("Mein Dienstplan: https://… ")
@@ -1216,9 +1114,9 @@ async function handleUrl(){
   try{localStorage.setItem('fs2.name',name);}catch(e){}
   const btn=$('urlBtn'); const old=btn.textContent;
   btn.disabled=true; btn.textContent='Lädt…';
-  const text=await fetchIcs(url);
+  const kal=await fetchIcs(url), text=kal.ok&&kal.body;
   btn.disabled=false; btn.textContent=old;
-  if(!text){ toast(await linkProblem(url),7000); return; }
+  if(!text){ toast(linkProblem(kal),7000); return; }
   let label='Link'; try{label=new URL(url).hostname.replace(/^www\./,'');}catch(e){}
   try{
     const det=$('shareDetails').checked;
@@ -1237,7 +1135,7 @@ async function addEntry(name,cals){
     let list=existing.calendars||[];
     for(const c of cals){
       // gleicher Kalender nochmal? -> ersetzen statt doppeln (auch alte Einträge ohne Kennung mit gleichem Namen)
-      list=list.filter(o=>!(o.key&&o.key===c.key) && !(!o.key&&o.label===c.label));
+      list=list.filter(o=>!(o.key&&o.key===c.key) && !(!o.key&&o.label===c.label) && !(o.kaputt&&o.label===c.label));
       list.push(c);
     }
     existing.calendars=list;
@@ -1289,7 +1187,7 @@ async function importMyCals(){
   for(const c of miss){
     try{
       if(c.src==='link'){
-        const text=await fetchIcs(c.url); if(!text)continue;
+        const kal=await fetchIcs(c.url), text=kal.ok&&kal.body; if(!text)continue;
         const cal={id:uuid(),key:c.key,src:'link',label:c.label,incAllDay:c.incAllDay!==false,details:!!c.details,busy:parseICS(text,!!c.details),fetchedAt:Date.now()};
         cals.push(cal); urls.push([cal.id,c.url,!!c.details]);
       } else cals.push({id:uuid(),key:c.key,src:'file',label:c.label,incAllDay:c.incAllDay!==false,details:!!c.details,busy:c.busy||[],fetchedAt:Date.now()});
@@ -1323,7 +1221,7 @@ async function refreshCals(force){
     if(!Object.keys(fresh).length)return;
     await loadGroup();
     let changed=false;
-    for(const m of members) for(const c of (m.calendars||[])) if(fresh[c.id]){ c.busy=fresh[c.id]; c.fetchedAt=Date.now(); changed=true; }
+    for(const m of members) for(const c of (m.calendars||[])) if(fresh[c.id]){ c.busy=fresh[c.id]; c.fetchedAt=Date.now(); delete c.kaputt; changed=true; }
     if(changed){ renderAll(); await saveKey('members',members,true); }
   } finally { refreshing=false; }
 }
@@ -1397,7 +1295,7 @@ function startRename(){
 }
 
 /* ================= slot finding ================= */
-function hatKalender(){ return members.some(m=>(m.calendars||[]).length); }
+function hatKalender(){ return members.some(m=>(m.calendars||[]).length||m.fest); }
 function filterText(){
   const wd=[...document.querySelectorAll('#weekdays input:checked')].map(i=>+i.value), k=wd.slice().sort().join('');
   const tage=k==='0123456'?'alle Tage':k==='12345'?'Mo bis Fr':k==='06'?'Sa und So':!wd.length?'kein Tag gewählt':WD.filter(x=>wd.includes(x[1])).map(x=>x[0]).join(', ');
@@ -1409,8 +1307,9 @@ function refreshSlots(){ if(!groupId)return; $('cardTime').style.display=$('pres
 function gotoAdd(){ switchMain('crew'); $('cardAdd').scrollIntoView({behavior:'smooth',block:'start'}); }
 // Wer noch keinen Kalender drin hat, wird hier einmal darauf gestoßen
 function renderNudge(){
-  const mm=myMember(), fehlt=groupId&&hatKalender()&&!(mm&&(mm.calendars||[]).length);
-  $('nudge').innerHTML=fehlt?`<div class="nudge"><b>Dein Kalender fehlt noch.</b> Ohne ihn rechnen wir nur mit den anderen.<br><button class="btn btn-main btn-sm" onclick="gotoAdd()">Kalender dazulegen</button></div>`:'';
+  const mm=myMember(), fehlt=groupId&&hatKalender()&&!(mm&&((mm.calendars||[]).length||mm.fest)), tot=mm&&(mm.calendars||[]).find(c=>c.kaputt);
+  $('nudge').innerHTML=fehlt?`<div class="nudge"><b>Dein Kalender fehlt noch.</b> Ohne ihn rechnen wir nur mit den anderen.<br><button class="btn btn-main btn-sm" onclick="gotoAdd()">Kalender dazulegen</button></div>`
+    :tot?`<div class="nudge"><b>Dein Kalender-Link lädt nicht mehr.</b> Füg einen neuen ein, sonst rechnen wir mit altem Stand.<br><button class="btn btn-main btn-sm" onclick="gotoAdd()">Neuen Link einfügen</button></div>`:pushTipp();
 }
 let tagSel=null, slotSel=0;      // gewählter Tag (Mitternacht) und Zeit, null = Vorschlag
 function pickDay(t,el){ const alt=tagSel; tagSel=t; slotSel=null; $('bestBox').style.setProperty('--von',(alt!=null&&t<alt)?'-14px':'14px'); refreshSlots(); }
@@ -1451,6 +1350,7 @@ function findSlots(){
   })));
   ms.forEach(m=>entriesOf(m).forEach(x=>{ if(BUSY_TYPES.includes(x.type)&&x.end>x.start) busy.push([x.start,x.end]); }));
   ms.forEach(m=>restOf(m).forEach(r=>busy.push(r)));
+  ms.forEach(m=>festOf(m).forEach(r=>busy.push(r)));
 
   const days=[], grid=[]; let best=null;
   const d=new Date(rs); d.setHours(0,0,0,0);
@@ -1513,6 +1413,7 @@ function findSlots(){
 function calChip(c,mine){
   const name=esc((c.label||'Kalender').replace(/^p\d+-caldav\./,'').slice(0,28));
   const dt=c.details?'<span class="dtag">Details</span>':'';
+  if(c.kaputt) return `<${mine?`button type="button" onclick="openCalSheet('${esc(c.id)}')"`:'span'} class="calchip edit kaputt">${ico('warn')}<span>${name}: Link lädt nicht mehr</span></${mine?'button':'span'}>`;
   if(c.src==='link'&&c.id){
     const age=Date.now()-(c.fetchedAt||0), txt=`${ico('sync')}<span>${name}${age<3*3600000?'':', '+relShort(c.fetchedAt)}</span>${dt}`;
     if(mine) return `<button type="button" class="calchip edit" onclick="openCalSheet('${esc(c.id)}')" aria-label="${name}: Einstellungen">${txt}<svg class="i chev" aria-hidden="true"><use href="#i-r"/></svg></button>`;
@@ -1632,12 +1533,13 @@ function copyText(t,msg){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(()=>fallbackCopy(t,done));
   else fallbackCopy(t,done);
 }
+function kopierCode(was){ copyText(was==='id'?groupId:was==='code'?groupCode:groupLink(groupId,groupCode),was==='id'?'ID kopiert':was==='code'?'Code kopiert':'Link kopiert'); }
 function renderShareCodes(){
   const el=$('shareCodes'); if(!el||!groupId)return;
-  el.innerHTML=
-    `<div class="cc"><b>ID</b><code>${esc(groupId)}</code><button onclick="copyText('${esc(groupId)}','ID kopiert')">Kopieren</button></div>`+
-    (groupCode?`<div class="cc"><b>Code</b><code>${esc(groupCode)}</code><button onclick="copyText('${esc(groupCode)}','Code kopiert')">Kopieren</button></div>`:'')+
-    `<div class="cc"><b>Link</b><code>${esc(groupLink(groupId,groupCode))}</code><button onclick="copyText('${esc(groupLink(groupId,groupCode))}','Link kopiert')">Kopieren</button></div>`;
+  const zeile=(was,t,v)=>`<div class="cc"><b>${t}</b><code>${esc(v)}</code><button onclick="kopierCode('${was}')">Kopieren</button></div>`;
+  el.innerHTML=zeile('id','ID',groupId)+(groupCode?zeile('code','Code',groupCode):'')+zeile('link','Link',groupLink(groupId,groupCode));
+  const k=$('kurzCode'), kurz=groupCode.length<8; k.style.display=kurz?'':'none';
+  k.innerHTML=kurz?`<b>${groupCode?'Euer Zugangscode ist sehr kurz.':'Eure Gruppe hat keinen Zugangscode.'}</b> Mit einem neuen Link ist die Gruppe besser geschützt.<br><button class="btn btn-main btn-sm" onclick="openNeuerLink()">Neuen Link erzeugen</button>`:'';
 }
 
 /* ================= Tab-Umschaltung ================= */
@@ -1811,7 +1713,7 @@ function renderPush(){
   if(Notification.permission==='denied'){ el.innerHTML='Mitteilungen sind blockiert. Erlaub sie in den Einstellungen deines Geräts für diese App.'; return; }
   el.innerHTML=pushOn()
     ? '<p>Sind an. Du bekommst Bescheid, wenn es etwas Neues gibt.</p><button class="btn btn-soft btn-sm" style="margin-top:10px" onclick="disablePush()">Ausschalten</button>'
-    : '<p>Bescheid bekommen bei neuen Treffen, Umfragen, Ideen und Kosten.</p><button class="btn btn-soft btn-sm" style="margin-top:10px" onclick="enablePush()">Einschalten</button>';
+    : '<p>Bescheid bekommen bei neuen Treffen, Umfragen, Ideen und Kosten, am Abend vor einem Treffen und sonntags mit eurer Woche.</p><button class="btn btn-soft btn-sm" style="margin-top:10px" onclick="enablePush()">Einschalten</button>';
 }
 function b64uBytes(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4)s+='='; return Uint8Array.from(atob(s),c=>c.charCodeAt(0)); }
 async function enablePush(){
@@ -1834,61 +1736,6 @@ async function disablePush(){
 }
 
 /* ================= Kosten-Splitter ================= */
-async function addExpense(){
-  const who=$('expWho').value.trim();
-  const what=$('expWhat').value.trim();
-  const amt=parseFloat(($('expAmount').value||'').replace(',','.'));
-  if(!who||!(amt>0)){ toast('Name und Betrag eintragen'); return; }
-  await loadGroup(false);
-  expenses.push({id:uuid(),who,what:what||'—',amount:Math.round(amt*100)/100,at:Date.now()});
-  $('expWho').value='';$('expWhat').value='';$('expAmount').value='';
-  renderExpenses(); await saveExpenses();
-}
-async function removeExpense(id){
-  await loadGroup(false);
-  expenses=expenses.filter(x=>x.id!==id); renderExpenses(); await saveExpenses();
-}
-const euro=n=>n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
-function renderExpenses(){
-  const el=$('expList'); if(!el)return;
-  if(!expenses.length){ el.innerHTML='<li>'+sagt('blu','Trag ein, wer was bezahlt hat. Ich rechne aus, wer wem was schuldet.')+'</li>'; $('settleBox').innerHTML=''; return; }
-  el.innerHTML=expenses.slice().reverse().map(e=>`<li class="exp">
-    <div class="grow"><b>${esc(e.what)}</b><span>${esc(e.who)}</span></div>
-    <span class="amt">${euro(e.amount)}</span>
-    <button class="x" aria-label="Ausgabe löschen" onclick="removeExpense('${e.id}')">${ico('x')}</button>
-  </li>`).join('');
-  renderSettlement();
-}
-function renderSettlement(){
-  const box=$('settleBox'); if(!box)return;
-  // Teilnehmer = alle, die gezahlt haben
-  const people=[...new Set(expenses.map(e=>e.who))];
-  if(people.length<2){ box.innerHTML='<p class="note">Sobald zwei Leute etwas ausgelegt haben, steht hier, wer wem was schuldet.</p>'; return; }
-  const total=expenses.reduce((a,e)=>a+e.amount,0);
-  const share=total/people.length;
-  // Saldo pro Person
-  const bal={}; people.forEach(p=>bal[p]=0);
-  expenses.forEach(e=>bal[e.who]+=e.amount);
-  people.forEach(p=>bal[p]-=share);
-  // Ausgleich: Schuldner -> Gläubiger
-  const debt=people.map(p=>({p,v:Math.round(bal[p]*100)/100})).filter(x=>Math.abs(x.v)>0.009);
-  const payers=debt.filter(x=>x.v<0).sort((a,b)=>a.v-b.v);
-  const getters=debt.filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
-  const tx=[];
-  let i=0,j=0;
-  const P=payers.map(x=>({...x})),G=getters.map(x=>({...x}));
-  while(i<P.length&&j<G.length){
-    const give=Math.min(-P[i].v,G[j].v);
-    if(give>0.009) tx.push({from:P[i].p,to:G[j].p,amt:Math.round(give*100)/100});
-    P[i].v+=give; G[j].v-=give;
-    if(Math.abs(P[i].v)<0.01)i++;
-    if(Math.abs(G[j].v)<0.01)j++;
-  }
-  box.innerHTML=`<div class="settle sec"><h2>${tx.length?'So seid ihr quitt':'Ihr seid quitt'}</h2>
-    <p class="lead">Zusammen ${euro(total)}, pro Person ${euro(share)}. Gerechnet auf alle, die etwas ausgelegt haben.</p>
-    ${tx.map(t=>`<div class="row"><span><b>${esc(t.from)}</b> gibt <b>${esc(t.to)}</b></span><span class="amt">${euro(t.amt)}</span></div>`).join('')}</div>`;
-}
-
 /* ================= Mo, Pi und Blu ================= */
 const MAUS={mo:['Mo','#ff7a59'],pi:['Pi','var(--pi)'],blu:['Blu','#6c9bff']};
 const SPRUECHE={
@@ -1918,7 +1765,7 @@ function blick(x,y){
 addEventListener('pointermove',e=>blick(e.clientX,e.clientY),{passive:true});
 addEventListener('pointerdown',e=>blick(e.clientX,e.clientY),{passive:true});
 document.addEventListener('focusin',e=>{ const t=e.target;
-  document.body.classList.toggle('weggucken',['joinCode','newGroupCode','codeInput'].includes(t.id)); // Beim Code gucken sie höflich weg
+  document.body.classList.toggle('weggucken',['joinCode','codeInput'].includes(t.id)); // Beim Code gucken sie höflich weg
   if(t.matches('input,select')){ const r=t.getBoundingClientRect(); blick(r.left+Math.min(r.width,40+(t.value||'').length*9),r.top+r.height/2); } });
 document.addEventListener('focusout',()=>document.body.classList.remove('weggucken'));
 document.addEventListener('input',e=>{ const t=e.target; if(t.matches('input[type=text],input[type=url]')){ const r=t.getBoundingClientRect(); blick(r.left+Math.min(r.width,20+t.value.length*9),r.top+r.height/2); } });
@@ -2034,6 +1881,7 @@ function dayItems(m,a,b){
     out.push({s,e,ad:!!ad,title:t||'',cat:catOf(t)}); }));
   entriesOf(m).forEach(x=>{ if(x.end<=a||x.start>=b)return;
     out.push({s:x.start,e:x.end,ad:!!x.allDay,title:x.title||(ENTRY_TYPES[x.type]||ENTRY_TYPES.sonstiges)[1],cat:catOf(x.title,x.type),entry:x}); });
+  festOf(m).forEach(([s,e])=>{ if(e>a&&s<b) out.push({s,e,ad:false,title:'Arbeit',cat:'arbeit',fest:m.id}); });
   restOf(m).forEach(([s,e])=>{ if(e>a&&s<b) out.push({s,e,ad:false,title:'Ruhe',cat:'ruhe',rest:true}); });
   return out.sort((p,q)=>(q.ad-p.ad)||p.s-q.s);
 }
@@ -2042,7 +1890,7 @@ function busyOf(m){
   const out=[];
   (m.calendars||[]).forEach(c=>(c.busy||[]).forEach(([s,e,ad])=>{ if(ad&&c.incAllDay===false)return; out.push([s,e]); }));
   entriesOf(m).forEach(x=>{ if(BUSY_TYPES.includes(x.type))out.push([x.start,x.end]); });
-  return out.concat(restOf(m));
+  return out.concat(restOf(m),festOf(m));
 }
 function pillHtml(it,a,b){
   if(it.rest) return `<span class="wk-pill cat-ruhe" title="Schläft nach dem Nachtdienst"><span class="pe" aria-hidden="true">😴</span><span class="pn">Ruhe bis ${fmtT(it.e)}</span></span>`;
@@ -2328,6 +2176,7 @@ function openEntry(id,dayMs){
     $('entDateTo').value=isoDay(x.allDay?x.end-1:x.end);
     $('entFrom').value=hm(x.start); $('entTo').value=hm(x.end); }
   else { const [ad,f,t]=ENT_DEF[entType]; $('entAllDay').checked=ad; $('entDateTo').value=isoDay(day); $('entFrom').value=f||'09:00'; $('entTo').value=t||'17:00'; }
+  $('entSatzF').style.display=x?'none':''; $('entSatz').value=''; $('entSatzInfo').textContent='';
   $('entDel').style.display=x?'':'none'; $('entDel').textContent='Löschen'; $('entDel').classList.remove('confirm');
   entAllDayUi();
   $('entrySheet').style.display='flex';
@@ -2379,7 +2228,8 @@ function openCalSheet(id){
   const name=esc((c.label||'Kalender').replace(/^p\d+-caldav\./,'').slice(0,40));
   sheetAuf(`<h2>${name}</h2><p class="lead">Aktualisiert sich automatisch${c.fetchedAt?', zuletzt '+esc(relShort(c.fetchedAt).replace('vor 0 Std.','gerade eben')):''}.</p>
     <label class="switchrow" for="calDet"><span>Details teilen</span><input type="checkbox" role="switch" class="switch" id="calDet" ${c.details?'checked':''} onchange="toggleCalDetails('${esc(id)}',this.checked,this)"></label>
-    <p class="note">Ist das an, sieht die Gruppe die Titel deiner Termine, z. B. „Rufdienst“ oder „Frühdienst“. Sonst sehen alle nur, dass du belegt bist.</p>`,'Kalender-Einstellungen');
+    <p class="note">Ist das an, sieht die Gruppe die Titel deiner Termine, z. B. „Rufdienst“ oder „Frühdienst“. Sonst sehen alle nur, dass du belegt bist.</p>${c.kaputt?'<p class="note">Der Link lädt seit über einem Tag nicht. Meist ist er abgelaufen. Hol dir beim Anbieter einen neuen und füg ihn unter „Kalender dazulegen“ ein.</p>':''}
+    <button class="btn btn-text btn-wide ent-del" style="margin-top:10px" onclick="calWeg('${esc(id)}',this)">Kalender entfernen</button>`,'Kalender-Einstellungen');
 }
 async function toggleCalDetails(id,on,inp){
   if(inp)inp.disabled=true;
@@ -2402,7 +2252,7 @@ async function toggleCalDetails(id,on,inp){
 async function feedUrl(){
   const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(`${groupId}:${groupCode||''}:friends-feed`));
   const tok=[...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,24);
-  return (WORKER_URL||API).replace(/\/$/,'').replace(/^https?:\/\//i,'webcal://')+'/feed/'+groupId+'/'+tok+'.ics';
+  return API.replace(/^https?:\/\//i,'webcal://')+'/feed/'+groupId+'/'+tok+'.ics';
 }
 let feedKey='';
 function renderFeed(){

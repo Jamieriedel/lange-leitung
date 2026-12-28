@@ -1,14 +1,24 @@
 # Friends-App
 
-Gemeinsame freie Zeiten für deine Gruppe finden – plus Wanna-dos, Umfragen und Kosten-Splitter.
+Gemeinsame freie Zeiten für deine Gruppe finden, dazu Treffen, Ideen, Umfragen und Kosten.
 
 **Live:** https://jamieriedel.github.io/lange-leitung/
 
-- Gruppen mit Zugangscode, Live-Speicher pro Gruppe, kein Login
-- Kalender als .ics-Link oder Datei – geteilt werden nur Belegt-Zeiten
-- Termin finden · Wanna-dos (mit ❤️-Abstimmung) · Umfragen · Kosten teilen
-- Läuft auf GitHub Pages + Cloudflare Worker (iCal-Proxy & Gruppen-Speicher)
+## Aufbau
+- `index.html` Oberfläche und Skript, `mehr.js` Abgleich, Gruppe verwalten, feste Arbeitszeiten, Kosten, Schnelleingabe
+- `abgleich.js` für App und Server: Unterschied zweier Listen berechnen und anwenden, Feiertage
+- `worker.js` Server, `gruppe.js` Speicher (ein Durable Object pro Gruppe, in der EU), `push.js` Mitteilungen, `ics-busy.js` Kalender lesen
+- `couple-store.js` und `couple/`: Altbestand der Couple-App, nur noch zum Umziehen
+- `datenschutz.html`, `impressum.html`, `nutzung.html`: Ändert sich ein Datenfluss, dort mitändern
 
-## Deploy
-- App: GitHub Pages (automatisch bei Push auf main)
-- Worker: Cloudflare Workers Builds, verbunden mit diesem Repo (automatisch bei Push auf main, Konfiguration in wrangler.toml)
+## Regeln
+- Kalender-Links gehen nur an den eigenen Server, nie in eine Adresse und nie an andere Dienste.
+- Alles vom Server läuft durch `rein()`. Fremder Text kommt nie in ein `onclick`.
+- Gespeichert wird über `saveKey()`: Es schickt nur den Unterschied, gleichzeitige Änderungen gehen nicht verloren.
+- Nach Änderungen `?v=` in `index.html` und `CACHE` in `sw.js` erhöhen.
+
+## Testen
+`node tests/start.mjs` startet den Server lokal, dann `node tests/server.mjs` (nur einmal pro Start), `node tests/wecker.mjs` und `python3 tests/app.py`.
+
+## Veröffentlichen
+Push auf `main`: GitHub Pages stellt die App online, Cloudflare Workers Builds den Server.

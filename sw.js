@@ -1,14 +1,14 @@
 // Friends-App Service Worker: Offline-Fallback + Push-Mitteilungen
-const CACHE = 'friends-v1';
+const CACHE = 'friends-v20';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('friends-') && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 
 // Netzwerk zuerst (immer aktuelle Version), Cache nur als Offline-Fallback
 self.addEventListener('fetch', e => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(r).then(res => { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); return res; })
+    fetch(r).then(res => { if (res.ok) { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); } return res; })
       .catch(() => caches.match(r, { ignoreSearch: true }))
   );
 });
