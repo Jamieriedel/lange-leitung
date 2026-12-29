@@ -22,3 +22,9 @@ Gemeinsame freie Zeiten für deine Gruppe finden, dazu Treffen, Ideen, Umfragen 
 
 ## Veröffentlichen
 Push auf `main`: GitHub Pages stellt die App online, Cloudflare Workers Builds den Server.
+
+## Monat und Vorhaben
+- `monat.js`: Monatsansicht im Reiter „Kalender“ und Terminsuche für Vorhaben (`wannados`). Das Treffen trägt `vh: <id>`, nur daraus ergibt sich „geplant“. Wird es gelöscht, ist das Vorhaben wieder offen.
+- `moPasst(tag, wann)` sagt, wie viele können und wer nicht. Nach der letzten bekannten Schicht (`moBis`) gilt niemand als frei. Leute ohne Kalender zählen als frei und stehen unter dem Kalender.
+- Kalender werden 190 Tage voraus gelesen (`HORIZON` in `index.html`, `parseBusy` in `gruppe.js`).
+- Test: `python3 tests/monat.py` nach `node tests/start.mjs`.

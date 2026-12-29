@@ -217,7 +217,7 @@ function festOf(m) {
   const url = entriesOf(m).filter(x => x.type === 'urlaub').map(x => [x.start, x.end]), t0 = new Date(); t0.setHours(0, 0, 0, 0);
   const key = JSON.stringify([m.fest, url, +t0]), c = festCache.get(m.id); if (c && c[0] === key) return c[1];
   const out = [];
-  for (let i = -1; i <= 90; i++) {
+  for (let i = -1; i <= 400; i++) {
     const d = new Date(t0); d.setDate(d.getDate() + i); const z = FAbgleich.festZeit(m.fest, isoDay(+d)); if (!z) continue;
     const [a, b] = z.map(x => x.split(':').map(Number)), s = new Date(d), e = new Date(d); s.setHours(a[0], a[1]); e.setHours(b[0], b[1]); if (e <= s) e.setDate(e.getDate() + 1);
     if (!url.some(u => u[0] <= +s && u[1] > +s)) out.push([+s, +e]);
@@ -235,7 +235,7 @@ function openFest() {
     <div class="f"><label>An diesen Tagen</label><div class="pills" id="festTage">${TAGE.map((n, i) => `<label><input type="checkbox" value="${i + 1}" ${t.includes(String(i + 1)) ? 'checked' : ''}>${n}</label>`).join('')}</div></div>
     <div class="f two"><div><label for="festV">Von</label><input type="time" id="festV" value="${esc(z[0])}"></div><div><label for="festB">Bis</label><input type="time" id="festB" value="${esc(z[1])}"></div></div>
     <div class="f"><label for="festL">An Feiertagen frei</label><select id="festL"><option value="">Nein</option>${Object.entries(FAbgleich.LAENDER).map(([k, n]) => `<option value="${k}" ${(f ? f.land : '') === k ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-    <p class="note">Hast du frei, trag in der „Woche“ Urlaub ein. Steht deine Arbeit schon in deinem Kalender, brauchst du das hier nicht.</p>
+    <p class="note">Hast du frei, trag im „Kalender“ Urlaub ein. Steht deine Arbeit schon in deinem Kalender, brauchst du das hier nicht.</p>
     <div class="stack"><button class="btn btn-main" onclick="festSpeichern()">Speichern</button>${f ? '<button class="btn btn-text ent-del" onclick="festSpeichern(true)">Entfernen</button>' : ''}</div>`, 'Feste Arbeitszeiten');
 }
 async function festSpeichern(weg) {

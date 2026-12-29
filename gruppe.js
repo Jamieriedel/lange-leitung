@@ -172,7 +172,7 @@ export class Gruppe extends DurableObject {
   async auffrischen(j) {
     const u = this.get('_url') || {}, dran = Object.entries(u).filter(([, e]) => (e.next || 0) <= j + 5000).sort((a, b) => (a[1].next || 0) - (b[1].next || 0)).slice(0, PRO_LAUF);
     if (!dran.length) return;
-    const erg = await Promise.all(dran.map(async ([id, e]) => { const r = await kalender(e.url); let busy = null; if (r.ok) try { busy = parseBusy(r.body, 90, j, !!e.details); } catch (x) {} return [id, e, r, busy]; }));
+    const erg = await Promise.all(dran.map(async ([id, e]) => { const r = await kalender(e.url); let busy = null; if (r.ok) try { busy = parseBusy(r.body, 190, j, !!e.details); } catch (x) {} return [id, e, r, busy]; }));
     const jetzt = this.get('_url') || {}, ms = this.get('members') || []; let neu = false; // frisch lesen: während des Abrufs kann sich etwas geändert haben
     for (const [id, e, r, busy] of erg) {
       const n = jetzt[id]; if (!n || n.url !== e.url || !!n.details !== !!e.details) continue;

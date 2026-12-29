@@ -17,9 +17,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Friends">
 <title>Friends-App – Gemeinsame freie Zeiten finden</title>
-<script src="ical.min.js?v=20"></script>
-<script src="abgleich.js?v=20"></script>
-<script src="mehr.js?v=20"></script>
+<script src="ical.min.js?v=21"></script>
+<script src="abgleich.js?v=21"></script>
+<script src="mehr.js?v=21"></script>
+<script src="monat.js?v=21"></script>
 <style>
   @font-face{font-family:"Gabarito";src:url(gabarito.woff2) format("woff2");font-weight:400 900;font-display:swap}
   /* Gelb heißt: hier haben alle Zeit. Außerdem ist es die Farbe hinter Mo, Pi und Blu. */
@@ -504,6 +505,26 @@
   .wk-set{flex-wrap:nowrap}
   .wk-set input[type=time]{width:auto;min-height:40px;padding:6px 10px;font-variant-numeric:tabular-nums}
   .wk-set input[type=time]:disabled{opacity:.45}
+  /* Monat */
+  .mo-v p{font-size:15px;margin:0 2px 8px}.mo-v p span{color:var(--muted);font-size:14px;margin-left:4px}
+  .mo-vl{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px 16px;padding:0 20px}.mo-vl::-webkit-scrollbar{display:none}
+  .mo-vl button{flex:none;display:inline-flex;align-items:center;gap:8px;max-width:240px;min-height:44px;padding:0 16px;border:0;border-radius:14px;background:var(--card);font-size:15px;font-weight:600}.mo-vl button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mo-vl em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-size:13px;color:var(--muted)}.mo-vl em .i{width:14px;height:14px}
+  .mo-neu{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:0 16px;margin-bottom:16px;border:1.5px dashed var(--line);border-radius:16px;background:none;color:var(--muted);font-size:16px;text-align:left}
+  .mo-such{background:var(--free-soft);border-radius:22px;padding:8px 16px 16px;margin-bottom:16px}.mo-st{display:flex;align-items:center;min-height:44px}.mo-st small{flex:1;min-width:0;font-size:14px;font-weight:650;color:var(--muted);white-space:nowrap}.mo-such h3{margin:0;font-size:24px;font-weight:800;line-height:1.15;overflow-wrap:anywhere}
+  .mo-such .presets{margin-top:12px}.mo-such .presets button{background:var(--card);border-color:transparent}.mo-such .presets button.on{background:var(--act);color:var(--on-act)}
+  .mo-t{margin:14px 0 8px;font-size:15px;font-weight:600}.mo-tl{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mo-tl button{min-width:0;border:0;border-radius:14px;background:var(--card);padding:9px 12px;min-height:54px;text-align:left}.mo-tl b{display:block;font-size:16px}.mo-tl span{display:block;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mo-k{background:var(--card);border-radius:22px;padding:12px 8px 14px;overflow:hidden}.mo-h{display:flex;align-items:center;gap:6px;padding:0 4px 8px}.mo-h h2{flex:1;min-width:0;margin:0;text-align:center;font-size:21px;white-space:nowrap}.mo-h .wk-arrow{background:var(--soft)}.mo-heute{min-height:36px;padding:0 12px;border-radius:11px;font-size:14px}
+  .mo-wt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:13px;font-weight:650;color:var(--muted);padding-bottom:4px}
+  .mo-tr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}.mo-tr::-webkit-scrollbar{display:none}
+  .mo-p{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:64px;min-height:384px}
+  .mo-d{position:relative;min-width:0;border:0;background:none;padding:4px 1px 0;display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:16px;isolation:isolate}
+  .mo-d::before{content:"";position:absolute;inset:1.5px;border-radius:12px;z-index:-1}.mo-d.fr::before{background:var(--free-soft)}.mo-d.v,.mo-d.a{color:var(--faint)}.mo-d.a{opacity:.45}.mo-d.sel::before{box-shadow:inset 0 0 0 2px var(--act)}
+  .mo-n{display:flex;justify-content:center;height:22px}.mo-n b{min-width:22px;height:22px;display:grid;place-items:center;border-radius:50%;font-weight:650;line-height:1;font-variant-numeric:tabular-nums}.mo-d.h .mo-n b{background:var(--act);color:var(--on-act)}
+  .mo-l{flex:none;height:13px;line-height:13px;font-size:10px;font-weight:600;padding:0 3px;margin:0 2px;border-radius:4px;overflow:hidden;white-space:nowrap;text-align:left;background:var(--panel);color:var(--panel-ink)}.mo-z{font-size:11.5px;font-weight:700;text-align:center;color:var(--muted);line-height:13px}
+  .mo-pt{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;gap:2px;height:6px}.mo-pt i{width:6px;height:6px;border-radius:50%;background:var(--c)}.mo-pt i.u{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+  .mo-s .mo-d{color:var(--faint)}.mo-s .mo-pt{opacity:.4}.mo-s .mo-d.ok{color:var(--free-ink);font-weight:700}.mo-s .mo-d.ok::before{background:var(--free)}.mo-s .mo-d.tw{color:var(--ink)}.mo-s .mo-d.tw::before{box-shadow:inset 0 0 0 1.5px var(--free-line)}
+  .mo-leg{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 8px 0;font-size:13.5px;color:var(--muted)}.mo-leg span{display:inline-flex;align-items:center;gap:6px}.mo-leg i{width:9px;height:9px;border-radius:50%;background:var(--c)}.mo-leg i.q{border-radius:4px;width:15px;height:13px;background:var(--free)}.mo-leg p{flex-basis:100%}
   .fab{position:fixed;z-index:35;right:max(20px,calc((100vw - 680px)/2 + 20px));bottom:calc(28px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;height:56px;padding:0 22px 0 18px;border:0;border-radius:18px;background:var(--act);color:var(--on-act);font-size:16px;font-weight:700;box-shadow:0 10px 28px rgba(43,24,64,.28),0 2px 6px rgba(43,24,64,.18);transition:transform .14s}
   .fab:active{transform:scale(.95)}
   .fab .i{width:22px;height:22px;stroke-width:2.6}
@@ -621,8 +642,8 @@
 
   <nav class="maintabs" id="mainTabs">
     <button class="mtab active" data-tab="plan" onclick="switchMain('plan')"><span class="mi"><svg class="i"><use href="#i-cal"/></svg></span><span>Termine</span></button>
-    <button class="mtab" data-tab="week" onclick="switchMain('week')"><span class="mi"><svg class="i"><use href="#i-week"/></svg></span><span>Woche</span></button>
-    <button class="mtab" data-tab="wanna" onclick="switchMain('wanna')"><span class="mi"><svg class="i"><use href="#i-idea"/></svg></span><span>Ideen</span></button>
+    <button class="mtab" data-tab="week" onclick="switchMain('week')"><span class="mi"><svg class="i"><use href="#i-week"/></svg></span><span>Kalender</span></button>
+    <button class="mtab" data-tab="wanna" onclick="switchMain('wanna')"><span class="mi"><svg class="i"><use href="#i-idea"/></svg></span><span>Vorhaben</span></button>
     <button class="mtab" data-tab="poll" onclick="switchMain('poll')"><span class="mi"><svg class="i"><use href="#i-poll"/></svg></span><span>Umfragen</span></button>
     <button class="mtab" data-tab="cost" onclick="switchMain('cost')"><span class="mi"><svg class="i"><use href="#i-euro"/></svg></span><span>Kosten</span></button>
     <button class="mtab" data-tab="crew" onclick="switchMain('crew')"><span class="mi"><svg class="i"><use href="#i-crew"/></svg></span><span>Gruppe</span></button>
@@ -666,20 +687,23 @@
   <!-- ===== Woche ===== -->
   <main class="tabpane" id="pane-week" style="display:none">
     <section class="sec">
+      <div class="seg wk-seg" id="wkSeg" role="group" aria-label="Zeitraum">
+        <button data-n="1" onclick="weekSpan(1)">Woche</button><button data-n="2" onclick="weekSpan(2)">2 Wochen</button><button data-n="m" onclick="monatSpan()">Monat</button>
+      </div>
+      <div id="moBox" style="display:none"></div>
+      <div id="wkWoche">
       <div id="hmCard"></div>
       <div class="wk-head">
         <div><h2 id="wkTitle">Diese Woche</h2><p class="wk-range" id="wkRange"></p></div>
         <button class="wk-arrow" id="wkPrev" aria-label="Woche davor" onclick="weekNav(-1)"><svg class="i"><use href="#i-l"/></svg></button>
         <button class="wk-arrow" id="wkNext" aria-label="Nächste Woche" onclick="weekNav(1)"><svg class="i"><use href="#i-r"/></svg></button>
       </div>
-      <div class="seg wk-seg" id="wkSeg" role="group" aria-label="Zeitraum">
-        <button data-n="1" onclick="weekSpan(1)">Woche</button><button data-n="2" onclick="weekSpan(2)">2 Wochen</button>
-      </div>
       <div class="wk-leg" id="wkLegend"></div>
       <div id="weekList"></div>
       <div class="wk-set">
         <label class="chk" for="restOn"><input type="checkbox" id="restOn" onchange="restChanged()"><span>Ruhe nach Nachtdienst bis</span></label>
         <input type="time" id="restUntil" aria-label="Ruhe bis" value="13:00" onchange="restChanged()">
+      </div>
       </div>
     </section>
     <section class="sec">
@@ -699,12 +723,12 @@
     <button class="fab" id="wkFab" aria-label="Eintrag hinzufügen" onclick="openEntry()"><svg class="i"><use href="#i-plus"/></svg><span>Eintragen</span></button>
   </main>
 
-  <!-- ===== Ideen ===== -->
+  <!-- ===== Vorhaben ===== -->
   <main class="tabpane" id="pane-wanna" style="display:none">
     <section class="sec">
       <h2>Was wollt ihr machen?</h2>
-      <p class="lead">Idee rein, Herz drauf, Termin finden.</p>
-      <div class="inline"><input type="text" id="wannaInput" aria-label="Neue Idee" placeholder="z. B. Zusammen kochen" onkeydown="if(event.key==='Enter')addWanna()"><button class="btn btn-main" onclick="addWanna()">Rein damit</button></div>
+      <p class="lead">Sammelt, was ihr vorhabt. Dann sucht ihr im Kalender einen Tag, der allen passt.</p>
+      <div class="inline"><input type="text" id="wannaInput" aria-label="Neues Vorhaben" placeholder="z. B. Zusammen kochen" onkeydown="if(event.key==='Enter')addWanna()"><button class="btn btn-main" onclick="addWanna()">Rein damit</button></div>
       <button class="losbtn" id="losKnopf" style="display:none" onclick="losen()"></button>
       <ul class="list" id="wannaList" style="margin-top:14px"></ul>
     </section>
@@ -773,7 +797,7 @@
 
     <section class="sec">
       <h2>Keinen Kalender?</h2>
-      <p class="lead">Trag ein, wann du normalerweise arbeitest. Urlaub und Ausnahmen gehen in der „Woche“.</p>
+      <p class="lead">Trag ein, wann du normalerweise arbeitest. Urlaub und Ausnahmen gehen im „Kalender“.</p>
       <button class="btn btn-soft btn-wide" onclick="openFest()">Feste Arbeitszeiten</button>
     </section>
 
@@ -888,7 +912,7 @@
 /* ================= state ================= */
 const COLORS=['#ff7a59','#2cc4a4','#6c9bff','#ff8cc0','#b08cff','#9bd34a','#4cc7ee','#dfa57f'];
 const ico=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const DAY=86400000, HORIZON=90;
+const DAY=86400000, HORIZON=190;
 const API='https://lange-leitung-proxy.jamie-lee-riedel.workers.dev';
 let groupId=null;             // aktuelles Gruppen-Schubfach
 let groupName='Lange Leitung';
@@ -898,7 +922,7 @@ let polls=[];                 // Umfragen
 let expenses=[];              // Ausgaben
 let events=[];                // festgelegte Treffen
 let entries=[];               // Einträge in der Woche (Homeoffice, Urlaub, …)
-let plannedTitle='';          // Vorbelegung aus Wanna-do
+let plannedTitle=''; let plannedId='';          // Vorbelegung aus Wanna-do
 let localEntries=[];          // Fallback-Cache, falls KV nicht erreichbar
 let required={};              // entryId -> false if excluded
 let pendingDelete=null;
@@ -1456,7 +1480,7 @@ const TOUR=[
  {w:'pi',t:'Pi erklärt, 1 von 4',h:'Kalender dazulegen',p:'Name rein, Kalender-Link rein, fertig. Die anderen sehen nur, wann du belegt bist.',el:'cardAdd',tab:'crew',btn:'Wo finde ich den Link?'},
  {w:'blu',t:'Blu erklärt, 2 von 4',h:'Freunde einladen',p:'Schick den Link in euren Chat. Wer ihn öffnet, ist direkt dabei.',el:'shareBar',tab:'crew'},
  {w:'mo',t:'Mo erklärt, 3 von 4',h:'Termin finden',p:'Jede Säule ist ein Tag. Gelb heißt: Da können alle. Tipp drauf und leg euer Treffen fest.',el:'slotSec',tab:'plan'},
- {w:'pi',t:'Pi erklärt, 4 von 4',h:'Und der Rest',p:'In „Woche“ seht ihr, wer wann arbeitet. Ideen sammeln, abstimmen und Kosten teilen geht hier auch.',el:'mainTabs',tab:'plan'}
+ {w:'pi',t:'Pi erklärt, 4 von 4',h:'Und der Rest',p:'Im „Kalender“ seht ihr, wer wann arbeitet. Vorhaben sammeln, abstimmen und Kosten teilen geht hier auch.',el:'mainTabs',tab:'plan'}
 ];
 let tourIdx=0;
 function startTour(){tourIdx=0;showTour();}
@@ -1547,6 +1571,7 @@ function switchMain(tab){
   document.querySelectorAll('.mtab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
   document.querySelectorAll('.tabpane').forEach(p=>p.style.display=(p.id==='pane-'+tab)?'':'none');
   // auf dem Handy: neuen Bereich von oben zeigen
+  if(tab==='week') renderMonat();
   window.scrollTo(0,0);
 }
 
@@ -1575,23 +1600,17 @@ async function removeWanna(id){
   await loadGroup(false);
   wannados=wannados.filter(x=>x.id!==id); renderWanna(); await saveWannados();
 }
-function planWanna(id){
-  const w=wannados.find(x=>x.id===id); if(!w)return;
-  plannedTitle=w.text;
-  switchMain('plan');
-  window.scrollTo({top:0,behavior:'smooth'});
-  toast('Such eine Zeit aus für: '+w.text);
-}
+function planWanna(id){ moSuche(id); }
 function renderWanna(){
   const el=$('wannaList'); if(!el)return;
-  const lk=$('losKnopf'); lk.style.display=wannados.filter(w=>!w.done).length>1?'':'none'; if(!lk.firstChild) lk.innerHTML='<span class="drei">'+['pi','mo','blu'].map(w=>maus(w)).join('')+'</span><span class="t">Lass die drei entscheiden</span>';
+  const lk=$('losKnopf'); lk.style.display=vhOffen().length>1?'':'none'; if(!lk.firstChild) lk.innerHTML='<span class="drei">'+['pi','mo','blu'].map(w=>maus(w)).join('')+'</span><span class="t">Lass die drei entscheiden</span>';
   const sorted=wannados.slice().sort((a,b)=>(b.likes?b.likes.length:0)-(a.likes?a.likes.length:0)||(a.at||0)-(b.at||0));
   if(!sorted.length){ el.innerHTML='<li>'+sagt('mo','Noch nichts da. Wirf die erste Idee rein! Ich wär ja für Pizza.')+'</li>'; return; }
   el.innerHTML=sorted.map(w=>{
     const likes=w.likes||[]; const liked=likes.indexOf(myId)>=0;
     return `<li class="idea ${w.done?'done':''}">
       <div style="flex:1;min-width:0"><button class="wt" onclick="toggleWannaDone('${w.id}')" title="Als erledigt markieren">${esc(w.text)}</button>
-      ${w.done?'':`<br><button class="plan" onclick="planWanna('${w.id}')">Termin finden</button>`}</div>
+      ${w.done?'':vhTreffen(w.id)?`<br><button class="plan" onclick="gotoEvent()">${esc(fmtDay(new Date(vhTreffen(w.id).start)))}, ${fmtT(vhTreffen(w.id).start)} Uhr</button>`:`<br><button class="plan" onclick="planWanna('${w.id}')">Termin finden</button>`}</div>
       <button class="like ${liked?'on':''}" aria-pressed="${liked}" aria-label="Gefällt mir" onclick="toggleLike('${w.id}')">${ico('heart')}${likes.length||''}</button>
       <button class="x" aria-label="Idee löschen" onclick="removeWanna('${w.id}')">${ico('x')}</button>
     </li>`;}).join('');
@@ -1656,7 +1675,7 @@ function openSlot(s,e){
   $('slotSheet').style.display='flex';
   setTimeout(()=>$('slotTitle').focus(),50);
 }
-function closeSlot(){ $('slotSheet').style.display='none'; }
+function closeSlot(){ $('slotSheet').style.display='none'; plannedTitle=''; plannedId=''; }
 function slotTimes(){
   const base=new Date(curSlot[0]); const [fh,fm]=($('slotFrom').value||'').split(':').map(Number); const [th,tm]=($('slotTo').value||'').split(':').map(Number);
   const a=new Date(base); a.setHours(fh||0,fm||0,0,0); const b=new Date(base); b.setHours(th||0,tm||0,0,0);
@@ -1671,8 +1690,10 @@ async function fixSlot(){
   const [s,e]=slotTimes();
   await loadGroup(false);
   const ev={id:uuid(),title,start:s,end:e,by:myName(),at:Date.now()}; if(myName()) ev.rsvp={[myId]:{n:myName(),v:1}};
+  if(plannedId&&plannedTitle) ev.vh=plannedId; const vh=ev.vh;
   events.push(ev);
-  plannedTitle=''; closeSlot(); renderEvents(); await saveKey('events',events);
+  plannedTitle=''; plannedId=''; closeSlot(); renderEvents(); await saveKey('events',events);
+  renderWanna(); if(vh) moGeplant(ev); else renderWeek();
   window.scrollTo(0,0); feiern(ev);
 }
 function slotToCal(){
@@ -1785,7 +1806,7 @@ function sheetZu(){ clearTimeout(losT); $('mausSheet').style.display='none'; }
 /* ---------- Die drei entscheiden ---------- */
 let losT=null;
 function losen(){
-  const offen=wannados.filter(w=>!w.done); if(offen.length<2)return;
+  const offen=vhOffen(); if(offen.length<2)return;
   // Jedes Herz ist ein Los mehr
   const topf=offen.flatMap(w=>Array(1+(w.likes||[]).length).fill(w)), sieg=topf[Math.floor(Math.random()*topf.length)];
   sheetAuf(`${trio('buehne')}<h2 class="los" id="losText" aria-live="polite">Hm…</h2><p class="lead mitte" id="losSub">Mehr Herzen, mehr Chancen.</p><div class="stack" id="losBtn" style="visibility:hidden">
@@ -2083,7 +2104,31 @@ function autoWeekTab(){
 document.getElementById('mainTabs').addEventListener('click',e=>{ if(e.target.closest('.mtab')) try{ sessionStorage.setItem('fs2.tabChosen','1'); }catch(x){} });
 function isoWeek(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const n=(t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-n+3); const f=new Date(Date.UTC(t.getUTCFullYear(),0,4)); return 1+Math.round(((t-f)/DAY-3+(f.getUTCDay()+6)%7)/7); }
 function weekNav(dir){ wkOff=Math.max(0,Math.min(WK_MAX,wkOff+dir*wkN)); renderWeek(); window.scrollTo({top:0,behavior:ruhig()?'auto':'smooth'}); }
-function weekSpan(n){ wkN=n; if(wkOff>WK_MAX)wkOff=WK_MAX; renderWeek(); }
+function monatSpan(){ moSetz(true); moSuch=''; renderMonat(); }
+function weekSpan(n){ moSetz(false); moSuch=''; wkN=n; if(wkOff>WK_MAX)wkOff=WK_MAX; renderWeek(); }
+// Eine Tageskarte, für Woche und Monat. bekannt===false: so weit reicht ein Plan nicht, dann nichts über „frei“ behaupten
+function wkTag(d,people,used,bekannt){
+  const t0=dayAt(0), real=people.filter(m=>!m.pseudo), a=d.getTime(), nx=new Date(d); nx.setDate(nx.getDate()+1); const b=nx.getTime();
+  const isToday=a===t0.getTime(), we=[0,6].includes(d.getDay());
+  const evs=events.filter(x=>x.end>a&&x.start<b).sort((x,y)=>x.start-y.start);
+  let any=false;
+  const lanes=people.map(m=>{
+    const its=dayItems(m,a,b); if(used)its.forEach(i=>used.add(i.cat)); if(its.length)any=true;
+    const ad=its.filter(i=>i.ad), tm=its.filter(i=>!i.ad);
+    return `<div class="wk-lane">${wkAv(m)}<div><p class="wk-nm">${esc(m.name)}</p><div class="wk-items">${its.length?ad.concat(tm).map(i=>pillHtml(i,a,b)).join(''):'<span class="wk-free1">Nichts eingetragen</span>'}</div></div></div>`;
+  }).join('');
+  const fr=bekannt!==false&&real.length>1&&!evs.some(x=>{ const ws=new Date(d).setHours(17,0,0,0), we2=new Date(d).setHours(23,0,0,0); return x.end>ws&&x.start<we2; })?eveningFree(d,real):null;
+  const tn=tagName(d), wdl=d.toLocaleDateString('de-DE',{weekday:'long'}), dl=d.toLocaleDateString('de-DE',{day:'numeric',month:'long'});
+  return `<article class="wk-day${isToday?' today':''}${we?' we':''}" aria-label="${esc(fmtDayLong(d))}">
+    <div class="wk-dh"><div class="wk-date"><small>${d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</small><b>${d.getDate()}</b></div>
+      <div class="wk-dt"><b>${tn||wdl}</b><span>${tn?wdl+', ':''}${dl}</span></div>
+      <button class="wk-add" aria-label="Eintrag am ${esc(fmtDayLong(d))}" onclick="openEntry(null,${a})"><svg class="i"><use href="#i-plus"/></svg></button></div>
+    ${evs.map(x=>`<button class="wk-ev" onclick="gotoEvent()"><span class="pt">${x.start<a?'bis '+fmtT(x.end):fmtT(x.start)+'–'+fmtT(x.end)}</span><span class="pn">${esc(x.title)}</span><svg class="i" aria-hidden="true"><use href="#i-r"/></svg></button>`).join('')}
+    ${any?`<div class="wk-lanes">${lanes}</div>`:`<p class="wk-none">${real.length>1&&bekannt!==false?'Alle frei, nichts eingetragen':'Nichts eingetragen'}</p>`}
+
+    ${fr?`<div class="wk-free"><span>Ihr habt ${real.length===2?'beide':'alle'} Zeit: <b>${fmtT(fr[0])}–${fmtT(fr[1])}</b></span><button onclick="openSlot(${fr[0]},${fr[1]})">Treffen festlegen</button></div>`:''}
+  </article>`;
+}
 function renderWeek(){
   const el=$('weekList'); if(!el)return;
   const t0=new Date(); t0.setHours(0,0,0,0);
@@ -2095,35 +2140,15 @@ function renderWeek(){
   const dm=d=>d.getDate()+'.'+(d.getMonth()+1)+'.';
   $('wkRange').textContent='KW '+isoWeek(start)+(wkN===2?'–'+isoWeek(last):'')+' · '+dm(start)+' – '+dm(last);
   $('wkPrev').disabled=wkOff<=0; $('wkNext').disabled=wkOff>=WK_MAX;
-  document.querySelectorAll('#wkSeg button').forEach(b=>{ const on=+b.dataset.n===wkN; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
-  renderFeed(); renderHm(); restUi();
-  const people=wkPeople(), real=people.filter(m=>!m.pseudo);
+  renderMonat(); renderFeed(); renderHm(); restUi();
+  const people=wkPeople();
   if(!people.length){ $('wkLegend').innerHTML=''; el.innerHTML=sagt('mo','Hier seht ihr bald, wer wann arbeitet und wann ihr alle Zeit habt. Legt dafür unter „Gruppe“ eure Kalender dazu.'); return; }
   const used=new Set(), html=[];
   const d=new Date(Math.max(start.getTime(),t0.getTime()));
   let wk=null;
   while(d<end){
-    const a=d.getTime(), nx=new Date(d); nx.setDate(nx.getDate()+1); const b=nx.getTime();
     const w=isoWeek(d); if(wkN===2&&w!==wk&&wk!==null) html.push(`<p class="wk-gap">KW ${w}</p>`); wk=w;
-    const isToday=a===t0.getTime(), we=[0,6].includes(d.getDay());
-    const evs=events.filter(x=>x.end>a&&x.start<b).sort((x,y)=>x.start-y.start);
-    let any=false;
-    const lanes=people.map(m=>{
-      const its=dayItems(m,a,b); its.forEach(i=>used.add(i.cat)); if(its.length)any=true;
-      const ad=its.filter(i=>i.ad), tm=its.filter(i=>!i.ad);
-      return `<div class="wk-lane">${wkAv(m)}<div><p class="wk-nm">${esc(m.name)}</p><div class="wk-items">${its.length?ad.concat(tm).map(i=>pillHtml(i,a,b)).join(''):'<span class="wk-free1">Nichts eingetragen</span>'}</div></div></div>`;
-    }).join('');
-    const fr=real.length>1&&!evs.some(x=>{ const ws=new Date(d).setHours(17,0,0,0), we2=new Date(d).setHours(23,0,0,0); return x.end>ws&&x.start<we2; })?eveningFree(d,real):null;
-    const tn=tagName(d), wdl=d.toLocaleDateString('de-DE',{weekday:'long'}), dl=d.toLocaleDateString('de-DE',{day:'numeric',month:'long'});
-    html.push(`<article class="wk-day${isToday?' today':''}${we?' we':''}" aria-label="${esc(fmtDayLong(d))}">
-      <div class="wk-dh"><div class="wk-date"><small>${d.toLocaleDateString('de-DE',{weekday:'short'}).replace('.','')}</small><b>${d.getDate()}</b></div>
-        <div class="wk-dt"><b>${tn||wdl}</b><span>${tn?wdl+', ':''}${dl}</span></div>
-        <button class="wk-add" aria-label="Eintrag am ${esc(fmtDayLong(d))}" onclick="openEntry(null,${a})"><svg class="i"><use href="#i-plus"/></svg></button></div>
-      ${evs.map(x=>`<button class="wk-ev" onclick="gotoEvent()"><span class="pt">${x.start<a?'bis '+fmtT(x.end):fmtT(x.start)+'–'+fmtT(x.end)}</span><span class="pn">${esc(x.title)}</span><svg class="i" aria-hidden="true"><use href="#i-r"/></svg></button>`).join('')}
-      ${any?`<div class="wk-lanes">${lanes}</div>`:`<p class="wk-none">${real.length>1?'Alle frei, nichts eingetragen':'Nichts eingetragen'}</p>`}
-
-      ${fr?`<div class="wk-free"><span>Ihr habt ${real.length===2?'beide':'alle'} Zeit: <b>${fmtT(fr[0])}–${fmtT(fr[1])}</b></span><button onclick="openSlot(${fr[0]},${fr[1]})">Treffen festlegen</button></div>`:''}
-    </article>`);
+    html.push(wkTag(new Date(d),people,used));
     d.setDate(d.getDate()+1);
   }
   el.innerHTML=html.join('');
